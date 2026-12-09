@@ -1,6 +1,6 @@
 @extends('layouts.admin.master')
 
-@section('title', 'New Souls Dashboard')
+@section('title', 'Souls Dashboard')
 
 @push('css')
 @include('portal.programs.partials.styles')
@@ -19,7 +19,7 @@
 
 @component('components.breadcrumb')
     @slot('breadcrumb_title')
-        <h3>New Souls Dashboard</h3>
+        <h3>Souls Dashboard</h3>
     @endslot
     @slot('breadcrumb_action_buttons')
         <li>
@@ -30,7 +30,7 @@
     @endslot
     @if($churchView)
         <li class="breadcrumb-item">Church Setup</li>
-        <li class="breadcrumb-item active">New Souls Dashboard</li>
+        <li class="breadcrumb-item active">Souls Dashboard</li>
     @else
         <li class="breadcrumb-item"><a href="{{ route('new-souls.index') }}">New Souls</a></li>
         <li class="breadcrumb-item active">Dashboard</li>

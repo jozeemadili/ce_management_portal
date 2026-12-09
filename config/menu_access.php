@@ -59,7 +59,7 @@ return [
                 'church_setup.member_titles' => 'Member Titles',
                 'church_setup.duplicates' => 'Duplicate Members',
                 'church_setup.invitees' => 'New Invitees',
-                'church_setup.souls_dashboard' => 'New Souls Dashboard',
+                'church_setup.souls_dashboard' => 'Souls Dashboard',
                 'church_setup.cells' => 'Cell Management',
                 'church_setup.departments' => 'Department Management',
             ],

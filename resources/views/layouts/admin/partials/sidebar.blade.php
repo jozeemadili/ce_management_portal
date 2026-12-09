@@ -26,13 +26,16 @@
                     </li>
                     @menuVisible('summary')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{(request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls') || request()->is('v1/new-invitees/dashboard')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls') || request()->is('v1/new-invitees/dashboard')) ? 'block' : '' }};">
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
                             @endmenuVisible
                             @menuVisible('summary.my_souls')
                             <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.souls_dashboard')
+                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Souls Dashboard</a></li>
                             @endmenuVisible
                         </ul>
                     </li>
@@ -61,7 +64,7 @@
                             <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - New Invitees</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.souls_dashboard')
-                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - New Souls Dashboard</a></li>
+                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Souls Dashboard</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.cells')
                             <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell Management</a></li>

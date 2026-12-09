@@ -57,6 +57,10 @@ Route::prefix('v1')->group(function () {
         Route::post('invitees/{invitee}/follow-up', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'update'])->name('invitees.update');
         Route::post('invitees/{invitee}/make-member', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'makeMember'])->name('invitees.make-member');
 
+        // Souls won / saved / pending: my own, and church-wide (pastors).
+        Route::get('souls/mine', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'mine'])->name('souls.mine');
+        Route::get('souls/dashboard', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'dashboard'])->name('souls.dashboard');
+
         // My extra phone numbers.
         Route::get('me/phones', [\App\Http\Controllers\API\Mobile\MyPhonesController::class, 'index'])->name('me.phones.index');
         Route::post('me/phones', [\App\Http\Controllers\API\Mobile\MyPhonesController::class, 'store'])->name('me.phones.store');

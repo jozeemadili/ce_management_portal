@@ -29,9 +29,11 @@ class SoulStats
     /**
      * @param  array<int, int>|Collection|null  $churchIds  null = every church
      */
-    public function base($churchIds = null, ?string $from = null, ?string $to = null): Builder
+    public function base($churchIds = null, ?string $from = null, ?string $to = null, ?int $winnerId = null): Builder
     {
         return Member::query()
+            // A person's own souls: the ones they brought / invited.
+            ->when($winnerId, fn ($q) => $q->where('invited_by_member_id', $winnerId))
             ->where('is_training', false)
             ->where(fn ($q) => $q->whereNotNull('first_visit_date')->orWhere('member_type', 'new_soul'))
             ->when(!is_null($churchIds), fn ($q) => $q->whereIn('church_id', collect($churchIds)->all()))
@@ -40,9 +42,9 @@ class SoulStats
     }
 
     /** @return array{won:int, saved:int, pending:int, closed:int, saved_rate:int} */
-    public function summary($churchIds = null, ?string $from = null, ?string $to = null): array
+    public function summary($churchIds = null, ?string $from = null, ?string $to = null, ?int $winnerId = null): array
     {
-        $row = $this->base($churchIds, $from, $to)->selectRaw(
+        $row = $this->base($churchIds, $from, $to, $winnerId)->selectRaw(
             "COUNT(*) AS won,
              SUM(CASE WHEN member_type = 'member' THEN 1 ELSE 0 END) AS saved,
              SUM(CASE WHEN member_type = 'new_soul' AND COALESCE(follow_up_status, 'new') <> 'closed' THEN 1 ELSE 0 END) AS pending,
@@ -93,16 +95,75 @@ class SoulStats
      *
      * @return array<int, array{label:string, won:int, saved:int}>
      */
-    public function trend($churchIds = null, int $months = 6): array
+    public function trend($churchIds = null, int $months = 6, ?int $winnerId = null): array
     {
         $out = [];
         for ($i = $months - 1; $i >= 0; $i--) {
             $start = now()->startOfMonth()->subMonthsNoOverflow($i);
-            $s = $this->summary($churchIds, $start->toDateString(), $start->copy()->endOfMonth()->toDateString());
+            $s = $this->summary($churchIds, $start->toDateString(), $start->copy()->endOfMonth()->toDateString(), $winnerId);
             $out[] = ['label' => $start->format('M Y'), 'won' => $s['won'], 'saved' => $s['saved']];
         }
 
         return $out;
+    }
+
+    /**
+     * Where a member stands among the soul winners of their church for the
+     * period: [rank (1 = most souls), number of winners]. Rank is null when
+     * they have no souls in the period.
+     *
+     * @return array{rank: ?int, of: int}
+     */
+    public function rank(Member $member, ?string $from = null, ?string $to = null): array
+    {
+        // Winners are compared within the winner's own church (souls may be
+        // assigned to other churches).
+        $counts = $this->base(null, $from, $to)
+            ->whereIn('invited_by_member_id', Member::where('church_id', $member->church_id)->select('id'))
+            ->selectRaw('invited_by_member_id, COUNT(*) AS won')
+            ->groupBy('invited_by_member_id')
+            ->pluck('won', 'invited_by_member_id');
+        $mine = (int) ($counts[$member->id] ?? 0);
+
+        return [
+            'rank' => $mine ? $counts->filter(fn ($won) => (int) $won > $mine)->count() + 1 : null,
+            'of' => $counts->count(),
+        ];
+    }
+
+    /** A member's own souls (newest first) with their follow-up progress. */
+    public function soulsOf(Member $member, ?string $from = null, ?string $to = null, int $limit = 200): Collection
+    {
+        return $this->base(null, $from, $to, $member->id)
+            ->with(['church:id,name', 'cell_groups:id,name'])
+            ->withCount('foundationClasses')
+            ->orderByRaw(self::FIRST_SEEN . ' DESC')->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * One soul for a list (portal page and app): who, when won, where, and
+     * how far they are (status, foundation classes, cell, member).
+     */
+    public static function row(Member $m): array
+    {
+        $status = $m->member_type === 'member' ? 'became_member' : ($m->follow_up_status ?: 'new');
+        $labels = \App\Http\Controllers\API\Church\InviteeController::STATUSES + ['became_member' => 'Member (saved)'];
+
+        return [
+            'id' => $m->id,
+            'name' => trim($m->first_name . ' ' . $m->last_name),
+            'phone' => $m->phone,
+            'won_on' => optional($m->first_visit_date ?? $m->created_at)->toDateString(),
+            'church' => optional($m->church)->name,
+            'status' => $status,
+            'status_label' => $labels[$status] ?? ucfirst(str_replace('_', ' ', $status)),
+            'saved' => $m->member_type === 'member',
+            'foundation_done' => min((int) ($m->foundation_classes_count ?? 0), \App\Models\MemberFoundationClass::TOTAL),
+            'foundation_total' => \App\Models\MemberFoundationClass::TOTAL,
+            'cell' => optional($m->cell_groups->first())->name,
+        ];
     }
 
     /**

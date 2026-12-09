@@ -24,6 +24,7 @@ return [
     // read-only like the list of services).
     'always' => [
         'summary.home',
+        'summary.my_souls',
         'security.profile',
         'pledges.my_pledges',
         'services.my_qr',
@@ -46,6 +47,7 @@ return [
             'label' => 'Summary',
             'children' => [
                 'summary.home' => 'Summary',
+                'summary.my_souls' => 'My Souls',
             ],
         ],
         'church_setup' => [
@@ -114,6 +116,7 @@ return [
         // Summary
         'home' => 'summary.home',
         'general' => 'summary.home',
+        'my-souls.*' => 'summary.my_souls',
 
         // Church Setup
         'churches-*' => 'church_setup.churches',
@@ -204,6 +207,8 @@ return [
         'api.me.checkin-qr' => 'services.my_qr',
         'api.services.*' => 'services.checkin',
         'api.invitees.*' => 'church_setup.invitees',
+        'api.souls.mine' => 'summary.my_souls',
+        'api.souls.dashboard' => ['church_setup.souls_dashboard', 'programs.new_souls'],
         'api.pledges.members.search' => 'pledges.manage',
         'api.pledges.*' => ['pledges.my_pledges', 'pledges.manage'],
         'api.programs.scan.*' => ['programs.attendance', 'programs.programs'],
@@ -214,6 +219,8 @@ return [
     // Access Control page so the admin knows one tick covers both).
     'app' => [
         'church_setup.invitees' => 'Follow-up',
+        'church_setup.souls_dashboard' => 'Souls Dashboard',
+        'summary.my_souls' => 'My Souls',
         'pledges.my_pledges' => 'Campaigns, My Pledges, Make a Pledge',
         'pledges.manage' => 'Pledge on behalf of someone',
         'services.checkin' => 'Service Check-in',

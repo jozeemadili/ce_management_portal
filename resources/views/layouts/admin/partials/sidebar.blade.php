@@ -26,10 +26,13 @@
                     </li>
                     @menuVisible('summary')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/dashboard') || request()->is('v1/summary')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/dashboard') || request()->is('v1/summary')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{(request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls')) ? 'block' : '' }};">
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
+                            @endmenuVisible
+                            @menuVisible('summary.my_souls')
+                            <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
                             @endmenuVisible
                         </ul>
                     </li>

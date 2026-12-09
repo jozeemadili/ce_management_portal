@@ -89,6 +89,7 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::get('logout',[PortalUsersController::class, 'logout'])->name('logout');
     Route::get('dashboard', [DashboardController::class, 'index'])->name('home');
     Route::view('summary', 'admin.dashboard.general_summary')->name('general');
+    Route::get('my-souls', [\App\Http\Controllers\API\Church\MySoulsController::class, 'index'])->name('my-souls.index');
     
     //Security
     // Route::get('church/management', [ChurchManagementController::class, 'get'])->name('church-management');

@@ -188,6 +188,9 @@ class ProgramRegistrationController extends Controller
                 'last_name' => $data['last_name'] ?? null,
                 'phone' => $data['phone'],
                 'kingschat_username' => Member::normaliseKingschat($data['kingschat_username'] ?? null),
+                // A visitor someone registers is a soul they won (used only if new).
+                'invited_by_member_id' => $actingMember->id,
+                'invited_by' => trim($actingMember->first_name . ' ' . $actingMember->last_name) ?: null,
             ], (int) ($data['church_id'] ?? $actingMember->church_id), Auth::id());
         } else {
             $member = $actingMember;

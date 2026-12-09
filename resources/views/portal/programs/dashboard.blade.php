@@ -155,7 +155,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/chart/chartjs/chart.min.js') }}"></script>
+@include('portal.partials.chartjs')
 <script>
 const trendLabels = @json($trend->keys());
 const trendData = @json($trend->values());

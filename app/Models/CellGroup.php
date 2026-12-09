@@ -47,7 +47,6 @@ class CellGroup extends Model
 	public function members()
 	{
 		return $this->belongsToMany(Member::class, 'cell_group_members')
-					->where('members.member_type', 'member')
 					->withPivot('id', 'role')
 					->withTimestamps();
 	}

@@ -165,7 +165,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/chart/chartjs/chart.min.js') }}"></script>
+@include('portal.partials.chartjs')
 <script>
 const growthLabels = @json($growth->keys());
 const growthData = @json($growth->values());

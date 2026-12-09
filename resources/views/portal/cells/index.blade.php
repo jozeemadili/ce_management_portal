@@ -233,7 +233,8 @@
         </div>
     </td>
     <td>{{ $cell->church->name ?? 'N/A' }}</td>
-    <td><span class="badge-members-pill">{{ $cell->members_count ?? $cell->members->count() }}</span></td>
+    <td><span class="badge-members-pill">{{ $cell->members->where('member_type', '!=', 'new_soul')->count() }}</span>
+        @if($soulCount = $cell->members->where('member_type', 'new_soul')->count())<small class="text-muted d-block">+ {{ $soulCount }} new soul{{ $soulCount === 1 ? '' : 's' }}</small>@endif</td>
     <td>
         @if($leader)
             {{ $leader->first_name }} {{ $leader->last_name }}
@@ -273,125 +274,7 @@
 
 {{-- ================= VIEW CELL MEMBERS MODAL ================= --}}
 @foreach($cellGroups as $cell)
-<div class="modal fade" id="viewCellMembers{{ $cell->id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-
-            <form method="POST" action="{{ route('cells.update', $cell->id) }}">
-                @csrf
-                @method('PUT')
-
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">
-                        <i class="icofont icofont-users-alt-4"></i> {{ strtoupper($cell->name) }}
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <p class="modal-section-label">Cell Details</p>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label">Cell Name</label>
-                            <input type="text" name="name" class="form-control"
-                                   value="{{ $cell->name }}" required>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Church</label>
-                            <input type="text" class="form-control"
-                                   value="{{ $cell->church->name }}" disabled>
-                        </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label">Description</label>
-                            <textarea name="description" class="form-control"
-                                      rows="2">{{ $cell->description }}</textarea>
-                        </div>
-                    </div>
-
-                    <hr>
-
-                    <p class="modal-section-label">Cell Members ({{ $cell->members->count() }})</p>
-
-                    @if($cell->members->count())
-                        <div class="table-responsive">
-                            <table class="table cell-table align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Member</th>
-                                        <th>Designation</th>
-                                        <th>Cell Role</th>
-                                        <th width="80" class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($cell->members as $member)
-                                        <tr>
-                                            <td>{{ $loop->iteration }}</td>
-
-                                            <td>
-                                                {{ $member->first_name }} {{ $member->last_name }}
-                                            </td>
-
-                                            <td>
-                                                @forelse($member->member_roles as $role)
-                                                    <span class="badge-designation-pill">{{ ucwords($role->member_designation->name ?? '') }}</span>
-                                                @empty
-                                                    <span class="badge-unassigned">N/A</span>
-                                                @endforelse
-                                            </td>
-
-                                            <td>
-                                                @if($member->pivot->role === 'CELL_LEADER')
-                                                    <span class="badge-leader-pill">Cell Leader</span>
-                                                @elseif($member->pivot->role === 'ASSISTANT_CELL_LEADER')
-                                                    <span class="badge-members-pill">Assistant Leader</span>
-                                                @else
-                                                    <span class="badge-designation-pill">Member</span>
-                                                @endif
-                                            </td>
-
-                                            <td class="text-end">
-                                                <form method="POST"
-                                                    action="{{ route('cells.members.remove', [$cell->id, $member->id]) }}"
-                                                    onsubmit="return confirm('Remove this member from the cell?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button class="btn btn-sm btn-light text-danger" title="Remove">
-                                                        <i class="icofont icofont-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @else
-                        <div class="text-muted">
-                            No members assigned to this cell group.
-                        </div>
-                    @endif
-
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-light" type="button" data-bs-dismiss="modal">
-                        Close
-                    </button>
-                    <button class="btn btn-primary">
-                        Save Changes
-                    </button>
-                </div>
-
-            </form>
-
-        </div>
-    </div>
-</div>
+    @include('portal.partials.group-manage-modal', ['kind' => 'cell', 'group' => $cell, 'prefix' => 'cells', 'modalId' => 'viewCellMembers' . $cell->id, 'siblings' => $siblingsByChurch->get($cell->church_id, collect())])
 @endforeach
 
 {{-- ================= NEW CELL MODAL ================= --}}
@@ -472,5 +355,27 @@
             window.Livewire.hook('message.processed', initMemberPickers);
         });
     })();
+</script>
+<script>
+/* Manage popup: searchable "Add a person" picker; reopen the popup after an action. */
+(function () {
+    var $ = window.jQuery;
+    if ($ && $.fn.select2) {
+        document.querySelectorAll('.group-candidate-select').forEach(function (el) {
+            var $el = $(el);
+            $el.select2({
+                width: '100%',
+                placeholder: el.dataset.placeholder,
+                dropdownParent: $el.closest('.modal'),
+                ajax: { url: el.dataset.url, dataType: 'json', delay: 250, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return d; } }
+            });
+        });
+    }
+    var reopen = @json(session('open_cell'));
+    if (reopen && window.bootstrap) {
+        var el = document.getElementById('viewCellMembers' + reopen);
+        if (el) new bootstrap.Modal(el).show();
+    }
+})();
 </script>
 @endpush

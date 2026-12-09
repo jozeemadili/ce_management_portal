@@ -49,7 +49,7 @@
 @endif
 
 <form method="GET" class="prog-filter-bar row g-2 align-items-end">
-    <div class="col-md-5">
+    <div class="col-md-4">
         <label class="form-label">Church</label>
         <select name="church" class="form-select" onchange="this.form.submit()">
             <option value="">All my churches</option>
@@ -58,44 +58,104 @@
             @endforeach
         </select>
     </div>
-    <div class="col-md-7 text-muted" style="font-size:.85rem;">
-        {{ $selectedChurch ? 'New souls assigned to ' . strtoupper($selectedChurch->name) . '.' : 'New souls across all your churches.' }}
-        Follow them up below until they become members.
+    <div class="col-md-3">
+        <label class="form-label">Period (when won)</label>
+        <select name="period" class="form-select" id="soulPeriod" onchange="document.getElementById('soulCustom').classList.toggle('d-none', this.value !== 'custom'); if (this.value !== 'custom') this.form.submit()">
+            @foreach(['all' => 'All time', 'today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'year' => 'This year', 'custom' => 'Choose dates...'] as $k => $l)
+                <option value="{{ $k }}" @selected($period === $k)>{{ $l }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-5 {{ $period === 'custom' ? '' : 'd-none' }}" id="soulCustom">
+        <div class="row g-2">
+            <div class="col-5"><label class="form-label">From</label><input type="date" name="from" class="form-control" value="{{ $from }}"></div>
+            <div class="col-5"><label class="form-label">To</label><input type="date" name="to" class="form-control" value="{{ $to }}"></div>
+            <div class="col-2 d-flex align-items-end"><button class="btn btn-primary w-100"><i class="icofont icofont-search"></i></button></div>
+        </div>
     </div>
 </form>
 
+<p class="text-muted mb-2" style="font-size:.85rem;">
+    <strong>{{ $periodLabel }}</strong> &middot; {{ $selectedChurch ? strtoupper($selectedChurch->name) : 'all your churches' }}.
+    <strong>Won</strong> = new souls recorded; <strong>Saved</strong> = of them, became full members; <strong>Pending</strong> = still being followed up.
+</p>
+
 <div class="row mb-3">
+    @foreach([
+        ['Souls Won', $souls['won'], 'bg-3', 'icofont-heart-alt', 'Recorded as new souls'],
+        ['Souls Saved', $souls['saved'], 'bg-1', 'icofont-check-circled', 'Became full members'],
+        ['Souls Pending', $souls['pending'], 'bg-4', 'icofont-clock-time', 'Still in follow-up' . ($souls['closed'] ? ' · ' . $souls['closed'] . ' closed' : '')],
+        ['Saved Rate', $souls['saved_rate'] . '%', 'bg-6', 'icofont-chart-line', 'Saved out of won'],
+    ] as [$label, $value, $bg, $icon, $hint])
     <div class="col-xl-3 col-sm-6 mb-3 mb-xl-0">
         <div class="card prog-stat-card">
             <div class="stat-body">
-                <div class="prog-stat-icon bg-1"><i class="icofont icofont-sun"></i></div>
-                <div><p class="prog-stat-value">{{ $counts['today'] }}</p><p class="prog-stat-label">Today</p></div>
+                <div class="prog-stat-icon {{ $bg }}"><i class="icofont {{ $icon }}"></i></div>
+                <div><p class="prog-stat-value">{{ $value }}</p><p class="prog-stat-label">{{ $label }}</p><small class="text-muted" style="font-size:.72rem;">{{ $hint }}</small></div>
             </div>
         </div>
     </div>
-    <div class="col-xl-3 col-sm-6 mb-3 mb-xl-0">
-        <div class="card prog-stat-card">
-            <div class="stat-body">
-                <div class="prog-stat-icon bg-2"><i class="icofont icofont-calendar"></i></div>
-                <div><p class="prog-stat-value">{{ $counts['week'] }}</p><p class="prog-stat-label">This Week</p></div>
+    @endforeach
+</div>
+
+<div class="row">
+    <div class="col-lg-7 mb-3">
+        <div class="card prog-card h-100">
+            <div class="card-body">
+                <p class="modal-section-label">Souls won and saved - last 6 months
+                    <span class="float-end" style="font-weight:600;text-transform:none;">
+                        <span style="display:inline-block;width:10px;height:10px;background:#7c5cd1;border-radius:2px;"></span> Won
+                        <span style="display:inline-block;width:10px;height:10px;background:#1fa971;border-radius:2px;margin-left:10px;"></span> Saved
+                    </span>
+                </p>
+                <div style="height:240px;"><canvas id="soulsTrend"></canvas></div>
             </div>
         </div>
     </div>
-    <div class="col-xl-3 col-sm-6 mb-3 mb-xl-0">
-        <div class="card prog-stat-card">
-            <div class="stat-body">
-                <div class="prog-stat-icon bg-6"><i class="icofont icofont-calendar"></i></div>
-                <div><p class="prog-stat-value">{{ $counts['month'] }}</p><p class="prog-stat-label">This Month</p></div>
+    <div class="col-lg-5 mb-3">
+        <div class="card prog-card h-100">
+            <div class="card-body">
+                <p class="modal-section-label">Top soul winners ({{ $periodLabel }})</p>
+                @forelse($winners as $i => $w)
+                    <div class="funnel-row">
+                        <div class="funnel-label" style="width:auto;flex:1;">
+                            {{ $i + 1 }}. {{ optional($w->invitedByMember)->first_name }} {{ optional($w->invitedByMember)->last_name }}
+                            <div class="text-muted" style="font-weight:400;font-size:.75rem;">{{ optional(optional($w->invitedByMember)->church)->name }}</div>
+                        </div>
+                        <div class="text-end" style="font-size:.82rem;"><strong>{{ $w->won }}</strong> won<br><span class="text-muted">{{ $w->saved }} saved</span></div>
+                    </div>
+                @empty
+                    <div class="text-muted" style="font-size:.85rem;">No souls brought by members in this period yet. A soul counts for a member when they check in with the people they came with.</div>
+                @endforelse
             </div>
         </div>
     </div>
-    <div class="col-xl-3 col-sm-6">
-        <div class="card prog-stat-card">
-            <div class="stat-body">
-                <div class="prog-stat-icon bg-3"><i class="icofont icofont-people"></i></div>
-                <div><p class="prog-stat-value">{{ $counts['total'] }}</p><p class="prog-stat-label">All Time</p></div>
-            </div>
+</div>
+
+<div class="card prog-card mb-3">
+    <div class="card-body">
+        <p class="modal-section-label">By church ({{ $periodLabel }})</p>
+        @if($soulsByChurch->isEmpty())
+            <div class="text-muted" style="font-size:.85rem;">No souls in this period.</div>
+        @else
+        <div class="table-responsive">
+            <table class="table prog-table mb-0">
+                <thead><tr><th>Church</th><th class="text-end">Won</th><th class="text-end">Saved</th><th class="text-end">Pending</th><th style="width:30%;">Saved rate</th></tr></thead>
+                <tbody>
+                @foreach($soulsByChurch as $row)
+                    @php $rate = $row->won ? round($row->saved * 100 / $row->won) : 0; @endphp
+                    <tr>
+                        <td>{{ optional($row->church)->name ?? '—' }}</td>
+                        <td class="text-end"><strong>{{ $row->won }}</strong></td>
+                        <td class="text-end">{{ $row->saved }}</td>
+                        <td class="text-end">{{ $row->pending }}</td>
+                        <td><div class="d-flex align-items-center gap-2"><div class="prog-progress flex-grow-1"><div class="prog-progress-bar" style="width: {{ $rate }}%"></div></div><small>{{ $rate }}%</small></div></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
         </div>
+        @endif
     </div>
 </div>
 
@@ -118,7 +178,7 @@
         </div>
     </div>
 
-    <div class="col-lg-3 mb-3">
+    <div class="col-lg-6 mb-3">
         <div class="card prog-card h-100">
             <div class="card-body">
                 <p class="modal-section-label">By Program</p>
@@ -134,21 +194,6 @@
         </div>
     </div>
 
-    <div class="col-lg-3 mb-3">
-        <div class="card prog-card h-100">
-            <div class="card-body">
-                <p class="modal-section-label">By Church</p>
-                @forelse($byChurch as $row)
-                <div class="mini-list-row">
-                    <span>{{ optional($row->church)->name ?? 'Unknown' }}</span>
-                    <strong>{{ $row->total }}</strong>
-                </div>
-                @empty
-                <p class="text-muted mb-0">No data yet.</p>
-                @endforelse
-            </div>
-        </div>
-    </div>
 </div>
 
 <div class="card prog-card mt-1">
@@ -195,3 +240,25 @@
 </div>
 
 @endsection
+
+@push('scripts')
+@include('portal.partials.chartjs')
+<script>
+(function () {
+    var el = document.getElementById('soulsTrend');
+    if (!el || !window.Chart) return;
+    var data = @json($trend);
+    new Chart(el, {
+        type: 'bar',
+        data: {
+            labels: data.map(function (d) { return d.label; }),
+            datasets: [
+                { label: 'Won', data: data.map(function (d) { return d.won; }), backgroundColor: '#7c5cd1' },
+                { label: 'Saved', data: data.map(function (d) { return d.saved; }), backgroundColor: '#1fa971' }
+            ]
+        },
+        options: { maintainAspectRatio: false, responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+})();
+</script>
+@endpush

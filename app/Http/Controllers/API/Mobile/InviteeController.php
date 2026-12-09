@@ -49,6 +49,8 @@ class InviteeController extends Controller
         return response()->json([
             'data' => $page->getCollection()->map(fn ($m) => $this->payload($m))->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            // Souls won / saved / pending (all time, same rule as the portal dashboard).
+            'souls' => app(\App\Services\SoulStats::class)->summary($churchIds),
             'stats' => [
                 'total' => (clone $base)->count(),
                 'in_foundation' => (clone $base)->has('foundationClasses')->count(),

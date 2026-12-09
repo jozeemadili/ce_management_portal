@@ -179,7 +179,12 @@ class InviteeManager
 
         return DB::transaction(function () use ($invitee, $userId) {
             $old = $invitee->toArray();
-            $invitee->update(['member_type' => 'member', 'follow_up_status' => 'became_member']);
+            $invitee->update(array_filter([
+                'member_type' => 'member',
+                'follow_up_status' => 'became_member',
+                // Keeps them counted as a soul won (and now saved) - see SoulStats.
+                'first_visit_date' => $invitee->first_visit_date ? null : optional($invitee->created_at)->toDateString(),
+            ]));
 
             $designationId = MemberDesignation::whereRaw('LOWER(name) = ?', ['normal member'])->value('id');
             if ($designationId && !MemberRole::where('member_id', $invitee->id)->exists()) {

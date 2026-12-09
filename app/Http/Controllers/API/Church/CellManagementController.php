@@ -67,12 +67,16 @@ class CellManagementController extends Controller
 
         $stats = [
             'total'         => $allCells->count(),
-            'members'       => $allCells->sum('members_count'),
+            'members'       => $allCells->sum(fn ($g) => $g->members->where('member_type', '!=', 'new_soul')->count()),
             'with_leader'   => $allCells->filter(fn($c) => $c->members->contains(fn($m) => $m->pivot->role === 'CELL_LEADER'))->count(),
         ];
         $stats['without_leader'] = $stats['total'] - $stats['with_leader'];
 
-        return view('portal.cells.index', compact('cellGroups', 'churches', 'stats'));
+        // Other groups of each church, for "Move to" in the Manage popup.
+        $siblingsByChurch = CellGroup::whereIn('church_id', app(\App\Services\ChurchScope::class)->ids())
+            ->orderBy('name')->get(['id', 'name', 'church_id'])->groupBy('church_id');
+
+        return view('portal.cells.index', compact('cellGroups', 'churches', 'stats', 'siblingsByChurch'));
     }
 
     public function export(Request $request)
@@ -100,11 +104,43 @@ class CellManagementController extends Controller
         return back()->with('success', 'Cell group updated successfully.');
     }
 
-    public function removeMember(CellGroup $cell, Member $member)
-    {
-        app(\App\Services\ChurchScope::class)->authorize((int) $cell->church_id);
-        $cell->members()->detach($member->id);
+    /*
+     | People in the cell: add, change role, move, remove (App\Services\GroupMembers).
+     */
 
-        return back()->with('success', 'Member removed from cell group.');
+    /** Select2 look-up of people of the cell's church who can be added. */
+    public function candidates(Request $request, CellGroup $cell, \App\Services\GroupMembers $members)
+    {
+        return response()->json(['results' => $members->candidates('cell', $cell, (string) $request->q)->map(fn ($m) => [
+            'id' => $m->id,
+            'text' => trim($m->first_name . ' ' . $m->last_name) . ($m->phone ? ' (' . $m->phone . ')' : '') . ($m->member_type === 'new_soul' ? ' - new soul' : ''),
+        ])]);
+    }
+
+    public function addMember(Request $request, CellGroup $cell, \App\Services\GroupMembers $members)
+    {
+        $data = $request->validate(['member_id' => 'required|integer|exists:members,id', 'role' => 'nullable|string|max:50']);
+
+        return back()->with('success', $members->add('cell', $cell, (int) $data['member_id'], $data['role'] ?? null, Auth::id()))->with('open_cell', $cell->id);
+    }
+
+    public function setRole(Request $request, CellGroup $cell, Member $member, \App\Services\GroupMembers $members)
+    {
+        $data = $request->validate(['role' => 'required|string|max:50']);
+
+        return back()->with('success', $members->setRole('cell', $cell, $member, $data['role']))->with('open_cell', $cell->id);
+    }
+
+    public function moveMember(Request $request, CellGroup $cell, Member $member, \App\Services\GroupMembers $members)
+    {
+        $data = $request->validate(['to_id' => 'required|integer|exists:cell_groups,id']);
+        $to = CellGroup::findOrFail($data['to_id']);
+
+        return back()->with('success', $members->move('cell', $cell, $member, $to))->with('open_cell', $cell->id);
+    }
+
+    public function removeMember(CellGroup $cell, Member $member, \App\Services\GroupMembers $members)
+    {
+        return back()->with('success', $members->remove('cell', $cell, $member))->with('open_cell', $cell->id);
     }
 }

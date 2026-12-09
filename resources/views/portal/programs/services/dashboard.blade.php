@@ -170,7 +170,7 @@
 
 @push('scripts')
 @if($trend->isNotEmpty())
-<script src="{{ asset('assets/js/chart/chartjs/chart.min.js') }}"></script>
+@include('portal.partials.chartjs')
 <script>
 new Chart(document.getElementById('trendChart'), {
     type: 'bar',

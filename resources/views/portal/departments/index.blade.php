@@ -233,7 +233,8 @@
         </div>
     </td>
     <td>{{ $department->church->name ?? 'N/A' }}</td>
-    <td><span class="badge-members-pill">{{ $department->members_count ?? $department->members->count() }}</span></td>
+    <td><span class="badge-members-pill">{{ $department->members->where('member_type', '!=', 'new_soul')->count() }}</span>
+        @if($soulCount = $department->members->where('member_type', 'new_soul')->count())<small class="text-muted d-block">+ {{ $soulCount }} new soul{{ $soulCount === 1 ? '' : 's' }}</small>@endif</td>
     <td>
         @if($head)
             {{ $head->first_name }} {{ $head->last_name }}
@@ -273,125 +274,7 @@
 
 {{-- ================= VIEW DEPARTMENT MEMBERS MODAL ================= --}}
 @foreach($departments as $department)
-<div class="modal fade" id="viewDepartmentMembers{{ $department->id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-
-            <form method="POST" action="{{ route('departments.update', $department->id) }}">
-                @csrf
-                @method('PUT')
-
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">
-                        <i class="icofont icofont-briefcase"></i> {{ strtoupper($department->name) }}
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <p class="modal-section-label">Department Details</p>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label">Department Name</label>
-                            <input type="text" name="name" class="form-control"
-                                   value="{{ $department->name }}" required>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Church</label>
-                            <input type="text" class="form-control"
-                                   value="{{ $department->church->name }}" disabled>
-                        </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label">Description</label>
-                            <textarea name="description" class="form-control"
-                                      rows="2">{{ $department->description }}</textarea>
-                        </div>
-                    </div>
-
-                    <hr>
-
-                    <p class="modal-section-label">Department Members ({{ $department->members->count() }})</p>
-
-                    @if($department->members->count())
-                        <div class="table-responsive">
-                            <table class="table dept-table align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Member</th>
-                                        <th>Designation</th>
-                                        <th>Department Role</th>
-                                        <th width="80" class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($department->members as $member)
-                                        <tr>
-                                            <td>{{ $loop->iteration }}</td>
-
-                                            <td>
-                                                {{ $member->first_name }} {{ $member->last_name }}
-                                            </td>
-
-                                            <td>
-                                                @forelse($member->member_roles as $role)
-                                                    <span class="badge-designation-pill">{{ ucwords($role->member_designation->name ?? '') }}</span>
-                                                @empty
-                                                    <span class="badge-unassigned">N/A</span>
-                                                @endforelse
-                                            </td>
-
-                                            <td>
-                                                @if($member->pivot->role === 'DEPARTMENT_HEAD')
-                                                    <span class="badge-head-pill">Department Head</span>
-                                                @elseif($member->pivot->role === 'ASSISTANT_HEAD')
-                                                    <span class="badge-members-pill">Assistant Head</span>
-                                                @else
-                                                    <span class="badge-designation-pill">Member</span>
-                                                @endif
-                                            </td>
-
-                                            <td class="text-end">
-                                                <form method="POST"
-                                                    action="{{ route('departments.members.remove', [$department->id, $member->id]) }}"
-                                                    onsubmit="return confirm('Remove this member from the department?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button class="btn btn-sm btn-light text-danger" title="Remove">
-                                                        <i class="icofont icofont-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @else
-                        <div class="text-muted">
-                            No members assigned to this department.
-                        </div>
-                    @endif
-
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-light" type="button" data-bs-dismiss="modal">
-                        Close
-                    </button>
-                    <button class="btn btn-primary">
-                        Save Changes
-                    </button>
-                </div>
-
-            </form>
-
-        </div>
-    </div>
-</div>
+    @include('portal.partials.group-manage-modal', ['kind' => 'department', 'group' => $department, 'prefix' => 'departments', 'modalId' => 'viewDepartmentMembers' . $department->id, 'siblings' => $siblingsByChurch->get($department->church_id, collect())])
 @endforeach
 
 {{-- ================= NEW DEPARTMENT MODAL ================= --}}
@@ -453,5 +336,27 @@
         // entirely (e.g. "Add Member" appearing to do nothing).
         initSelect2In(document, '.dept-church-select', { placeholder: 'Search for a church...' });
     })();
+</script>
+<script>
+/* Manage popup: searchable "Add a person" picker; reopen the popup after an action. */
+(function () {
+    var $ = window.jQuery;
+    if ($ && $.fn.select2) {
+        document.querySelectorAll('.group-candidate-select').forEach(function (el) {
+            var $el = $(el);
+            $el.select2({
+                width: '100%',
+                placeholder: el.dataset.placeholder,
+                dropdownParent: $el.closest('.modal'),
+                ajax: { url: el.dataset.url, dataType: 'json', delay: 250, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return d; } }
+            });
+        });
+    }
+    var reopen = @json(session('open_department'));
+    if (reopen && window.bootstrap) {
+        var el = document.getElementById('viewDepartmentMembers' + reopen);
+        if (el) new bootstrap.Modal(el).show();
+    }
+})();
 </script>
 @endpush

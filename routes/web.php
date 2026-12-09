@@ -116,12 +116,19 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::get('cell/export', [CellManagementController::class, 'export'])->name('cells-export');
     Route::put('cells/{cell}', [CellManagementController::class, 'update'])->name('cells.update');
     Route::delete('cells/{cell}/members/{member}', [CellManagementController::class, 'removeMember'])->name('cells.members.remove');
-    // Route::delete('cells/{cell}/members/{member}', [CellManagementController::class, 'removeMember'])->name('cells.members.remove');
+    Route::get('cells/{cell}/candidates', [CellManagementController::class, 'candidates'])->name('cells.members.candidates');
+    Route::post('cells/{cell}/members', [CellManagementController::class, 'addMember'])->name('cells.members.add');
+    Route::post('cells/{cell}/members/{member}/role', [CellManagementController::class, 'setRole'])->name('cells.members.role');
+    Route::post('cells/{cell}/members/{member}/move', [CellManagementController::class, 'moveMember'])->name('cells.members.move');
 
     Route::get('department/management', [DepartmentManagementController::class, 'index'])->name('department.management');
     Route::get('department/export', [DepartmentManagementController::class, 'export'])->name('departments-export');
     Route::put('departments/{department}', [DepartmentManagementController::class, 'update'])->name('departments.update');
     Route::delete('departments/{department}/members/{member}', [DepartmentManagementController::class, 'removeMember'])->name('departments.members.remove');
+    Route::get('departments/{department}/candidates', [DepartmentManagementController::class, 'candidates'])->name('departments.members.candidates');
+    Route::post('departments/{department}/members', [DepartmentManagementController::class, 'addMember'])->name('departments.members.add');
+    Route::post('departments/{department}/members/{member}/role', [DepartmentManagementController::class, 'setRole'])->name('departments.members.role');
+    Route::post('departments/{department}/members/{member}/move', [DepartmentManagementController::class, 'moveMember'])->name('departments.members.move');
 
     //Pledges - Campaigns
     Route::get('pledges/campaigns', [PledgeCampaignController::class, 'index'])->name('pledge-campaigns.index');

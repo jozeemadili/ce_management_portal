@@ -191,8 +191,18 @@ class NewSoulController extends Controller
             ->get();
         $allChurches = Church::where('status', 'ACTIVE')->orderBy('name')->get(['id', 'name', 'physical_location']);
 
+        // Souls Won / Saved / Pending for the chosen period (App\Services\SoulStats).
+        $stats = app(\App\Services\SoulStats::class);
+        $period = $request->get('period', 'all');
+        [$from, $to, $periodLabel] = \App\Services\SoulStats::period($period, $request->get('from'), $request->get('to'));
+        $souls = $stats->summary($churchIds, $from, $to);
+        $soulsByChurch = $stats->byChurch($churchIds, $from, $to);
+        $winners = $stats->topWinners($churchIds, $from, $to);
+        $trend = $stats->trend($churchIds, 6);
+
         return view('portal.programs.new-souls.dashboard', compact(
-            'counts', 'byProgram', 'byChurch', 'funnel', 'worklist', 'churches', 'selectedChurch', 'churchView', 'allChurches'
+            'counts', 'byProgram', 'byChurch', 'funnel', 'worklist', 'churches', 'selectedChurch', 'churchView', 'allChurches',
+            'souls', 'soulsByChurch', 'winners', 'trend', 'period', 'periodLabel', 'from', 'to'
         ));
     }
 }

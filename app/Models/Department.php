@@ -47,7 +47,6 @@ class Department extends Model
 	public function members()
 	{
 		return $this->belongsToMany(Member::class, 'department_members')
-					->where('members.member_type', 'member')
 					->withPivot('id', 'role')
 					->withTimestamps();
 	}

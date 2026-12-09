@@ -37,8 +37,8 @@
 
                     @menuVisible('church_setup')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/security/*')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="settings"></i><span>Church Setup</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/new-invitees*', 'v1/cell*', 'v1/department*') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="settings"></i><span>Church Setup</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/new-invitees*', 'v1/cell*', 'v1/department*') ? 'block' : '' }};">
                             @menuVisible('church_setup.churches')
                             <li><a href="{{route('churches-management')}}" class="{{routeActive('churches-management')}}"> - Churches</a></li>
                             @endmenuVisible

@@ -144,6 +144,62 @@ class SoulStats
     }
 
     /**
+     * Souls with a GPS point (where they were won), for the Souls Map.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    public function mapPoints($churchIds = null, ?string $from = null, ?string $to = null, ?int $winnerId = null): Collection
+    {
+        return $this->base($churchIds, $from, $to, $winnerId)
+            ->whereNotNull('won_lat')->whereNotNull('won_lng')
+            ->with(['church:id,name', 'invitedByMember:id,first_name,last_name'])
+            ->limit(5000)
+            ->get(['id', 'first_name', 'church_id', 'member_type', 'location', 'won_on', 'first_visit_date', 'created_at',
+                'won_lat', 'won_lng', 'won_accuracy', 'invited_by', 'invited_by_member_id'])
+            ->map(fn ($m) => [
+                'lat' => (float) $m->won_lat,
+                'lng' => (float) $m->won_lng,
+                'name' => $m->first_name,
+                'area' => $m->location,
+                'won_on' => optional($m->won_on ?? $m->first_visit_date ?? $m->created_at)->toDateString(),
+                'won_by' => Evangelism::wonBy($m),
+                'church' => optional($m->church)->name,
+                'saved' => $m->member_type === 'member',
+                'came' => (bool) $m->first_visit_date,
+            ]);
+    }
+
+    /**
+     * The most impacted places: points grouped by the area name people typed
+     * (or, without a name, into ~1 km squares).
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $points
+     */
+    public static function hotspots(Collection $points, int $limit = 10): Collection
+    {
+        return $points
+            // Same typed area name = same place; points without a name group into ~1 km squares.
+            ->groupBy(fn ($p) => trim((string) $p['area']) !== ''
+                ? 'area:' . mb_strtolower(preg_replace('/\s+/', ' ', trim($p['area'])))
+                : 'grid:' . round($p['lat'], 2) . ',' . round($p['lng'], 2))
+            ->map(function ($group) {
+                $area = $group->pluck('area')->filter()->map(fn ($a) => ucwords(mb_strtolower(trim($a))))->countBy()->sortDesc()->keys()->first();
+
+                return [
+                    'lat' => round($group->avg('lat'), 5),
+                    'lng' => round($group->avg('lng'), 5),
+                    'area' => $area ?: 'Unnamed place',
+                    'won' => $group->count(),
+                    'saved' => $group->where('saved', true)->count(),
+                    'winners' => $group->pluck('won_by')->filter()->unique()->count(),
+                ];
+            })
+            ->sortByDesc('won')
+            ->take($limit)
+            ->values();
+    }
+
+    /**
      * One soul for a list (portal page and app): who, when won, where, and
      * how far they are (status, foundation classes, cell, member).
      */

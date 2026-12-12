@@ -37,6 +37,7 @@ class MySoulsController extends Controller
             'rank' => $stats->rank($member, $yearFrom, $yearTo),
             'trend' => $stats->trend(null, 6, $member->id),
             'souls' => $stats->soulsOf($member, $from, $to)->map(fn ($m) => SoulStats::row($m)),
+            'mapPoints' => $stats->mapPoints(null, $from, $to, $member->id)->values(),
         ]);
     }
 
@@ -54,9 +55,12 @@ class MySoulsController extends Controller
             'people.*.phone' => 'nullable|string|max:30',
             'people.*.location' => 'nullable|string|max:255',
             'people.*.gender' => 'nullable|in:male,female',
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lng' => 'nullable|numeric|between:-180,180',
+            'accuracy' => 'nullable|numeric|min:0',
         ]);
 
-        $result = $evangelism->record($member, $data['people'], $data['won_on'], Auth::id());
+        $result = $evangelism->record($member, $data['people'], $data['won_on'], Auth::id(), $request->only(['lat', 'lng', 'accuracy']));
 
         $message = count($result['recorded'])
             ? count($result['recorded']) . ' soul' . (count($result['recorded']) === 1 ? '' : 's') . ' recorded: ' . implode(', ', $result['recorded']) . '. Glory to God!'

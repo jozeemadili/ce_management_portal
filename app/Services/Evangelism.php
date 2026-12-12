@@ -17,10 +17,12 @@ class Evangelism
 {
     /**
      * @param  array<int, array{first_name?: string, last_name?: ?string, phone?: ?string, location?: ?string, gender?: ?string}>  $people
+     * @param  array{lat: float, lng: float, accuracy?: ?int}|null  $where  GPS of the place the souls were won
      * @return array{recorded: array<int, string>, skipped: array<int, string>}
      */
-    public function record(Member $winner, array $people, string $wonOn, ?int $userId): array
+    public function record(Member $winner, array $people, string $wonOn, ?int $userId, ?array $where = null): array
     {
+        $where = self::validLocation($where);
         $people = array_values(array_filter($people, fn ($p) => trim((string) ($p['first_name'] ?? '')) !== ''));
         if (!$people) {
             throw ValidationException::withMessages(['people' => 'Enter at least one name.']);
@@ -30,7 +32,7 @@ class Evangelism
         $recorded = [];
         $skipped = [];
 
-        DB::transaction(function () use ($winner, $people, $wonOn, $userId, $winnerName, &$recorded, &$skipped) {
+        DB::transaction(function () use ($winner, $people, $wonOn, $userId, $winnerName, $where, &$recorded, &$skipped) {
             foreach ($people as $p) {
                 $name = trim(trim($p['first_name']) . ' ' . trim((string) ($p['last_name'] ?? '')));
                 $phone = trim((string) ($p['phone'] ?? ''));
@@ -63,6 +65,9 @@ class Evangelism
                     'invited_by' => $winnerName,
                     'won_on' => $wonOn,
                     'won_source' => 'evangelism',
+                    'won_lat' => $where['lat'] ?? null,
+                    'won_lng' => $where['lng'] ?? null,
+                    'won_accuracy' => $where['accuracy'] ?? null,
                     'recorded_by' => $userId,
                 ]);
                 ProgramAuditLog::record('soul.won_evangelism', $soul, null, ['won_by' => $winner->id, 'won_on' => $wonOn]);
@@ -71,6 +76,19 @@ class Evangelism
         });
 
         return ['recorded' => $recorded, 'skipped' => $skipped];
+    }
+
+    /** A usable GPS point (valid latitude / longitude, not 0,0), else null. */
+    public static function validLocation(?array $where): ?array
+    {
+        $lat = isset($where['lat']) && is_numeric($where['lat']) ? (float) $where['lat'] : null;
+        $lng = isset($where['lng']) && is_numeric($where['lng']) ? (float) $where['lng'] : null;
+        if ($lat === null || $lng === null || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat == 0.0 && $lng == 0.0)) {
+            return null;
+        }
+        $accuracy = isset($where['accuracy']) && is_numeric($where['accuracy']) ? max(0, (int) round((float) $where['accuracy'])) : null;
+
+        return ['lat' => round($lat, 7), 'lng' => round($lng, 7), 'accuracy' => $accuracy];
     }
 
     /** "Won by NAME" for a soul (null for members / unknown). */

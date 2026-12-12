@@ -148,6 +148,13 @@
     </div>
 </div>
 
+@if($mapPoints->isNotEmpty())
+<div class="card prog-card mb-3"><div class="card-body p-2">
+    <p class="modal-section-label px-2 pt-2">Where I won souls ({{ $mapPoints->count() }})</p>
+    @include('portal.partials.souls-map', ['mapId' => 'mySoulsMap', 'points' => $mapPoints, 'height' => 380])
+</div></div>
+@endif
+
 {{-- Record souls I won (evangelism) --}}
 <div class="modal fade" id="recordSoulsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -164,6 +171,16 @@
                 </p>
                 <div class="row g-2 mb-3">
                     <div class="col-md-3"><label class="form-label">Date won</label><input type="date" name="won_on" class="form-control" value="{{ old('won_on', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required></div>
+                    <div class="col-md-9">
+                        <label class="form-label">Where you won them (for the Souls Map)</label>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-outline-primary" id="useLocation"><i class="icofont icofont-location-pin"></i> Use my current location</button>
+                            <span id="locationStatus" class="text-muted" style="font-size:.85rem;">Optional. Best done on the spot, on a phone.</span>
+                        </div>
+                        <input type="hidden" name="lat" id="locLat" value="{{ old('lat') }}">
+                        <input type="hidden" name="lng" id="locLng" value="{{ old('lng') }}">
+                        <input type="hidden" name="accuracy" id="locAcc" value="{{ old('accuracy') }}">
+                    </div>
                 </div>
                 <div id="soulRows">
                     @foreach(old('people', [[]]) as $i => $p)
@@ -220,6 +237,19 @@
         if (!btn) return;
         if (rows.querySelectorAll('.soul-row').length > 1) btn.closest('.soul-row').remove();
         else btn.closest('.soul-row').querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    });
+    var status = document.getElementById('locationStatus');
+    document.getElementById('useLocation').addEventListener('click', function () {
+        if (!navigator.geolocation) { status.textContent = 'This browser cannot share its location.'; return; }
+        status.textContent = 'Finding your location...';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            document.getElementById('locLat').value = pos.coords.latitude.toFixed(7);
+            document.getElementById('locLng').value = pos.coords.longitude.toFixed(7);
+            document.getElementById('locAcc').value = Math.round(pos.coords.accuracy);
+            status.innerHTML = '<span class="text-success"><i class="icofont icofont-check-circled"></i> Location captured (±' + Math.round(pos.coords.accuracy) + ' m)</span>';
+        }, function (err) {
+            status.textContent = err.code === 1 ? 'Location permission was refused - you can still save without it.' : 'Could not get the location - you can still save without it.';
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     });
     if (@json(request()->boolean('record') || $errors->any()) && window.bootstrap) {
         new bootstrap.Modal(document.getElementById('recordSoulsModal')).show();

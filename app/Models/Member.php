@@ -49,6 +49,8 @@ class Member extends Model
 		'date_of_birth' => 'date',
 		'first_visit_date' => 'date',
 		'won_on' => 'date',
+		'won_lat' => 'float',
+		'won_lng' => 'float',
 		'first_visit_program_id' => 'int',
 		'recorded_by' => 'int',
 	];
@@ -81,6 +83,9 @@ class Member extends Model
 		'first_visit_date',
 		'won_on',
 		'won_source',
+		'won_lat',
+		'won_lng',
+		'won_accuracy',
 		'recorded_by',
 		'is_training',
 

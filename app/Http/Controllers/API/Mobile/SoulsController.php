@@ -55,9 +55,12 @@ class SoulsController extends Controller
             'people.*.phone' => 'nullable|string|max:30',
             'people.*.location' => 'nullable|string|max:255',
             'people.*.gender' => 'nullable|in:male,female',
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lng' => 'nullable|numeric|between:-180,180',
+            'accuracy' => 'nullable|numeric|min:0',
         ]);
 
-        $result = $evangelism->record($member, $data['people'], $data['won_on'] ?? now()->toDateString(), Auth::id());
+        $result = $evangelism->record($member, $data['people'], $data['won_on'] ?? now()->toDateString(), Auth::id(), $request->only(['lat', 'lng', 'accuracy']));
         $n = count($result['recorded']);
 
         return response()->json([

@@ -307,6 +307,10 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     //Security
     Route::get('security/users', [PortalUsersController::class, 'get'])->name('portal-users');
     Route::post('security/users', [PortalUsersController::class, 'search'])->name('portal-users-search');
+    Route::get('security/users/members', [PortalUsersController::class, 'memberCandidates'])->name('portal-users-members');
+    Route::post('security/users/create-login', [PortalUsersController::class, 'createLogin'])->name('portal-users-create-login');
+    Route::post('security/users/{user}/reset-password', [PortalUsersController::class, 'resetPassword'])->name('portal-users-reset');
+    Route::post('security/users/{user}/status/{status}', [PortalUsersController::class, 'setStatus'])->name('portal-users-status');
     Route::get('security/users/profile', [PortalUsersController::class, 'profile'])->name('security-user-profile');
     Route::post('security/users/profile/change_password', [PortalUsersController::class, 'change_password'])->name('security-user-change_password');
     Route::post('security/users/add', [PortalUsersController::class, 'register'])->name('portal-users-add');

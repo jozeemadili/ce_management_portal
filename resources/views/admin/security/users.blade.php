@@ -1,290 +1,212 @@
 @extends('layouts.admin.master')
-@section('title')
-{{ucfirst(str_replace('-',' ',Route::currentRouteName()))}}
-@endsection
+
+@section('title', 'System Users')
+
 @push('css')
-<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/date-picker.css') }}">
+@include('portal.programs.partials.styles')
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/select2.css') }}">
+<style>
+    .user-name { font-weight: 700; }
+    .user-meta { font-size: .78rem; color: #6b7280; }
+    .role-pill, .status-pill { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+    .role-admin { background: #e6f7ee; color: #0f9d58; }
+    .role-user { background: #eef0f3; color: #4b5563; }
+    .status-Active { background: #e8f1ff; color: #2e5aac; }
+    .status-Inactive { background: #fde8e8; color: #b42318; }
+    .must-change { background: #fff4e5; color: #b45309; }
+    .users-table td, .users-table th { vertical-align: middle; }
+    .users-table form { margin: 0; }
+    .users-table .btn-sm { white-space: nowrap; }
+    .select2-container .select2-selection--single { height: 42px; border: 1px solid #e2e6ee; border-radius: 8px; padding: 6px 4px; }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px; }
+</style>
 @endpush
 
 @section('content')
-  @component('components.breadcrumb')
-    @slot('breadcrumb_title')
-      <h3>{{ucfirst(str_replace('-',' ',Route::currentRouteName()))}}</h3>
-    @endslot
 
+@component('components.breadcrumb')
+    @slot('breadcrumb_title')
+        <h3>System Users</h3>
+    @endslot
     @slot('breadcrumb_action_buttons')
-    <li><button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#searchModal">Search <i class="icofont icofont-search-alt-1"></i></button></li>
-    
-    @if(Auth::user()->role == 'ADMIN' | Auth::user()->role == 'IT')
-        <li><button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#newModal">New <i class="icofont icofont-plus-circle"></i></button></li>
+        <li><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createLoginModal"><i class="icofont icofont-plus-circle"></i> Create login</button></li>
+    @endslot
+    <li class="breadcrumb-item">Security &amp; Settings</li>
+    <li class="breadcrumb-item active">System Users</li>
+@endcomponent
+
+<div class="container-fluid">
+
+@foreach ($errors->all() as $error)
+    <div class="alert alert-danger alert-dismissible fade show">{{ $error }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+@endforeach
+@if($message = Session::get('success'))
+    <div class="alert alert-success alert-dismissible fade show">{!! $message !!}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+@endif
+
+<div class="row mb-3">
+    @foreach([
+        ['Users', $stats['total'], 'bg-3', 'icofont-users-alt-4', null],
+        ['Active', $stats['active'], 'bg-1', 'icofont-check-circled', 'Active'],
+        ['Super admins', $stats['admins'], 'bg-6', 'icofont-crown', null],
+        ['Must change password', $stats['must_change'], 'bg-4', 'icofont-key', 'must_change'],
+    ] as [$label, $value, $bg, $icon, $statusFilter])
+    <div class="col-xl-3 col-sm-6 mb-3 mb-xl-0">
+        <a href="{{ $statusFilter ? route('portal-users', ['status' => $statusFilter]) : ($label === 'Super admins' ? route('portal-users', ['role' => 'admin']) : route('portal-users')) }}" class="text-reset">
+        <div class="card prog-stat-card"><div class="stat-body">
+            <div class="prog-stat-icon {{ $bg }}"><i class="icofont {{ $icon }}"></i></div>
+            <div><p class="prog-stat-value">{{ $value }}</p><p class="prog-stat-label">{{ $label }}</p></div>
+        </div></div>
+        </a>
+    </div>
+    @endforeach
+</div>
+
+<div class="card prog-card">
+<div class="card-body">
+
+    <form method="GET" action="{{ route('portal-users') }}" class="prog-filter-bar row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Search</label>
+            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Name, phone (e.g. 0712345678) or email" autofocus>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select">
+                <option value="">Any</option>
+                <option value="admin" @selected(request('role') === 'admin')>Super admin</option>
+                <option value="user" @selected(request('role') === 'user')>User</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="">Any</option>
+                <option value="Active" @selected(request('status') === 'Active')>Active</option>
+                <option value="Inactive" @selected(request('status') === 'Inactive')>Deactivated</option>
+                <option value="must_change" @selected(request('status') === 'must_change')>Must change password</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary w-100 text-nowrap"><i class="icofont icofont-search"></i> Search</button>
+            @if(request()->anyFilled(['q', 'role', 'status']))
+                <a href="{{ route('portal-users') }}" class="btn btn-outline-secondary" title="Clear"><i class="icofont icofont-refresh"></i></a>
+            @endif
+        </div>
+    </form>
+
+    @if($users->isEmpty())
+        <div class="prog-empty"><i class="icofont icofont-search-user"></i>No users found{{ $q !== '' ? ' for "' . $q . '"' : '' }}.</div>
+    @else
+    <div class="table-responsive">
+        <table class="table prog-table users-table">
+            <thead>
+                <tr><th>#</th><th>User</th><th>Login</th><th>Church</th><th>Role</th><th>Status</th><th class="text-end" style="min-width:300px;">Actions</th></tr>
+            </thead>
+            <tbody>
+            @foreach($users as $user)
+                @php $isAdmin = $user->role === 'ADMIN'; $locked = $isAdmin && !$iAmAdmin; @endphp
+                <tr>
+                    <td>{{ $users->firstItem() + $loop->index }}</td>
+                    <td>
+                        <div class="user-name">{{ trim($user->first_name . ' ' . $user->last_name) }}</div>
+                        @if($user->must_change_password)<span class="status-pill must-change">Must change password</span>@endif
+                    </td>
+                    <td>
+                        <div>{{ $user->mobile ? '0' . $user->mobile : '—' }}</div>
+                        <div class="user-meta">{{ $user->email ?: 'no email' }}</div>
+                    </td>
+                    <td>{{ optional(optional($user->member)->church)->name ?? '—' }}</td>
+                    <td><span class="role-pill {{ $isAdmin ? 'role-admin' : 'role-user' }}">{{ $isAdmin ? 'Super admin' : 'User' }}</span></td>
+                    <td><span class="status-pill status-{{ $user->status }}">{{ $user->status === 'Inactive' ? 'Deactivated' : $user->status }}</span></td>
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end flex-nowrap align-items-center">
+                            @menuVisible('security.access_control')
+                            <a href="{{ route('access-control.index', ['user' => $user->id]) }}" class="btn btn-sm btn-light" title="Menus this user can use"><i class="icofont icofont-lock"></i> Access</a>
+                            @endmenuVisible
+                            @unless($locked)
+                                <form method="POST" action="{{ route('portal-users-reset', $user->id) }}"
+                                      onsubmit="return confirm('Reset the password of {{ addslashes(trim($user->first_name . ' ' . $user->last_name)) }} to the initial password ({{ $initialPassword }})? They will have to choose a new one when they log in, and will be logged out of the app.')">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary"><i class="icofont icofont-key"></i> Reset password</button>
+                                </form>
+                                @if($user->status === 'Active')
+                                    @if($user->id !== Auth::id())
+                                    <form method="POST" action="{{ route('portal-users-status', [$user->id, 'Inactive']) }}"
+                                          onsubmit="return confirm('Deactivate {{ addslashes(trim($user->first_name . ' ' . $user->last_name)) }}? They will no longer be able to log in.')">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-danger" title="Deactivate"><i class="icofont icofont-ban"></i></button>
+                                    </form>
+                                    @endif
+                                @else
+                                    <form method="POST" action="{{ route('portal-users-status', [$user->id, 'Active']) }}">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-success"><i class="icofont icofont-check"></i> Activate</button>
+                                    </form>
+                                @endif
+                            @else
+                                <small class="text-muted">Super admin</small>
+                            @endunless
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <small class="text-muted">Showing {{ $users->firstItem() }}–{{ $users->lastItem() }} of {{ $users->total() }}</small>
+        {{ $users->links() }}
+    </div>
     @endif
 
-    @endslot
-    
-    <li class="breadcrumb-item">{{ucfirst(explode('-', Route::currentRouteName())[0])}}</li>
-    <li class="breadcrumb-item active">{{ucfirst(explode('-', Route::currentRouteName())[1])}}</li>
-  @endcomponent
-  
-  <div class="container-fluid">
-      <div class="row">
-          <div class="col-sm-12">
-              <div class="card">
+    <p class="text-muted mt-3 mb-0" style="font-size:.82rem;">
+        <strong>Reset password</strong> sets the initial password <strong>{{ $initialPassword }}</strong>; at the next login the user must choose their own.
+        Members can also reset it themselves with <em>Forgot password?</em> on the login page (portal or app).
+    </p>
+</div>
+</div>
 
-                  <div class="card-body">
-                  @foreach ($errors->all() as $error)
-                  <div class="alert alert-danger outline alert-dismissible fade show" role="alert">
-                    <i class="icon-info-alt txt-danger"></i>
-                        {{ $error }}
-                    <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close" data-bs-original-title="" title=""></button>
-                    </div>
-                  @endforeach
-                  
-                  @if($message = Session::get('success'))
-                    <div class="alert alert-success outline alert-dismissible fade show" role="alert">
-                    <i class="icofont icofont-check-circled"></i>
-                        {!! $message !!}
-                    <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close" data-bs-original-title="" title=""></button>
-                    </div>
-                    <br />
-					@endif
+</div>
 
-                      <p>
-                      <div class="table-responsive">
-                        @if(count($users)>0)
-						<table class="table table-xs">
-							<thead>
-								<tr>
-									<th scope="col">#</th>
-									<th scope="col">Name</th>
-                                    <th scope="col">Company</th> 
-                                    <th scope="col">Identity</th>
-                                    <th scope="col">Mobile</th>
-                                    <th scope="col">Email</th>
-                                    <th scope="col">Role</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Action</th>
-								</tr>
-							</thead>
-							<tbody>
-                                @foreach($users as $user)
-								<tr>
-									<th scope="row">{{$loop->index + 1}}.</th>
-									<td><a href="#"><small>{{strtoupper($user->first_name)}} {{strtoupper($user->last_name)}}</small></a></td>
-									<td><small>{{$user->company->name}}</small></td>
-                                    <td><a href="#">{{$user->id_number}} ({{App\Http\Controllers\API\Auth\PortalUsersController::resolveIdType($user->id_type)}})</a></td>
-                                    <td>+255{{$user->mobile}}</td>
-                                    <td>{{$user->email}}</td>
-                                    <td>{{$user->role}} </td>
-                                    <td>{{$user->status}}</td>
-                                    <td></td>
-                                    <td></td>
-
-								</tr>
-                                @endforeach
-							</tbody>
-						</table>
-                        <br />
-                        {{ $users->links() }}
-
-                        @else 
-                        <div class="alert alert-danger outline alert-dismissible fade show" role="alert">
-                            <i class="icon-info-alt txt-danger"></i>
-								No Records Found yet
-                            <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close" ></button>
-                       	</div>
-                        @endif
-					</div>
-                      </p>
-                  </div>
-              </div>
-          </div>
-      </div>
-  </div>
-
- <!-- NEW MODAL START -->
- <div class="modal fade" id="newModal" tabindex="-1" aria-hidden="true" style="display: none;">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
+{{-- Create a login for a member --}}
+<div class="modal fade" id="createLoginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ route('portal-users-create-login') }}">
+            @csrf
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">User Registration</h5>
-                <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Close" ></button>
+                <h5 class="modal-title">Create a login</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <form method="post" action="{{ Route('portal-users-add') }}">
-                    @csrf
-                    <div class="row">
-                        <div class="col-lg-4">
-                            <div class="form-group">
-                                <label class="col-form-label" >First Name</label>
-                                <input class="form-control" type="text" value="{{ old('first_name') }}" required  name="first_name">
-                            </div>
-                            <div class="form-group">
-                                <label class="col-form-label" >Middle Name</label>
-                                <input class="form-control" type="text" value="{{ old('middle_name') }}"  name="middle_name" >
-                            </div>
-                            <div class="form-group">
-                                <label class="col-form-label" >Last Name</label>
-                                <input class="form-control" type="text" value="{{ old('last_name') }}" required  name="last_name" >
-                            </div>
-                            @if(Auth::user()->company_id == '1')
-                           
-                            <div class="form-group">
-                                <label class="col-form-label" >Company</label>
-                                <select class="form-control" required value="{{ old('company_id') }}"  name="company_id" id="company_id">
-                                <option value="">--- Choose Company ---</option>  
-                                @foreach($companies as $company)
-                                    <option value="{{$company->id}}">{{strtoupper($company->name)}}</option>
-                                @endforeach
-                                </select>
-                            </div>
-                            @endif
-                        </div>
-
-
-                        <div class="col-lg-4">
-                            <div class="form-group">
-                                <label class="col-form-label" >Email Address</label>
-                                <input class="form-control" type="text" value="{{ old('email') }}" required  name="email">
-                            </div>
-                            <div class="form-group">
-                                <label class="col-form-label" >Phone Number</label>
-                                <input class="form-control" type="text" minlength="9" maxlength="9" value="{{ old('mobile') }}" required name="mobile" >
-                            </div>
-                            <div class="form-group">
-                                <label class="col-form-label" >Identity Type</label>
-                                <select class="form-select" required value="{{ old('id_type') }}" name="id_type">
-                                <option value="">--- Choose ID Type ---</option>    
-                                    <option value="1">NIDA</option>
-                                    <option value="2">VOTERS</option>
-                                    <option value="3">PASSPORT</option>
-                                    <option value="4">DRIVING LICENCE</option>
-                                    <option value="5">ZANID</option>
-                                    <option value="6">TIN</option>
-                                    <option value="7">INCORPORATION CERTIFICATE NUMBER</option>
-								</select>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-form-label" >Identity Number</label>
-                                <input class="form-control" type="text" minlength="3"  value="{{ old('id_number') }}" required  name="id_number">
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-form-label" >Choose Password | Default : <b>AzaniaBank{{ date('Y'); }}!</b></label>
-                                <input class="form-control" type="password" value="AzaniaBank{{ date('Y') }}!" minlength="8"  value="{{ old('password') }}" required  name="password">
-                            </div>
-
-                        </div>
-
-
-                        <div class="col-lg-4">
-                            
-                            <div class="form-group">
-                                <label class="col-form-label" >Date of Birth</label>
-                                <input class="datepicker-here form-control digits" type="text" data-language="en" value="{{ old('dob') }}"  name="dob">
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-form-label" >Title</label>
-                                <input class="form-control" type="text" value="{{ old('title') }}" required  name="title" >
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-form-label" >Role</label>
-                                <select class="form-select" required value="{{ old('role') }}" name="role">
-                                    <option value="">--- Choose User Role ---</option>  
-                                        <option>Sales</option> 
-                                        <option>IT</option>
-                                        <option>Accountant</option> 
-								</select>
-                            </div>
-                       
-                        </div>
-
-                        
-                    </div>
-                
+                <label class="form-label">Church member</label>
+                <select name="member_id" id="memberPicker" class="form-control" required></select>
+                <p class="text-muted mt-2 mb-0" style="font-size:.82rem;">
+                    Only members without a login are listed. They log in with their phone number and the initial password
+                    <strong>{{ $initialPassword }}</strong>, then choose their own. Give them menus under Access Control.
+                </p>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" type="button" data-bs-dismiss="modal" >Close</button>
-                <button class="btn btn-primary" type="submit" >Confirm & Register</button>
-                </form>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary">Create login</button>
             </div>
-        </div>
+        </form>
     </div>
-    </div>
- <!-- NEW MODAL END -->
-
-   <!-- SEARCH MODAL START -->
-   <div class="modal fade" id="searchModal" tabindex="-1" aria-hidden="true" style="display: none;">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header  bg-primary text-white">
-                <h5 class="modal-title">User Search</h5>
-                <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Close" ></button>
-            </div>
-            <div class="modal-body">
-                <form method="post" action="{{ url()->current() }}">
-                    @csrf
-
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="form-group">
-                                <label class="col-form-label">Search By</label><br>
-                                <input type="radio" checked class="radio_animated" value="id_number" name="search_by" id="search_by" onChange="searchBy(this)"> Identity No.
-                                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                                <input type="radio" class="radio_animated" value="phone_number" name="search_by" id="search_by" onChange="searchBy(this)"> Phone No.
-                                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                                <input type="radio" class="radio_animated" value="name" name="search_by" id="search_by" onChange="searchBy(this)"> Name
-                            </div>
-                        </div>
-                        <div class="col-lg-12">
-                            <div class="form-group">
-                                <input class="form-control" type="text" value="{{ old('reference_number') }}" maxlength="20" required id="reference_number">
-                            </div>
-                        </div>
-                    </div>
-                
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" type="button" data-bs-dismiss="modal" >Close</button>
-                <button class="btn btn-primary" type="submit" >Search</button>
-                </form>
-            </div>
-        </div>
-    </div>
-    </div>
- <!-- SEARCH MODAL END -->
-
-  @push('scripts')
-  <script src="{{ asset('assets/js/datepicker/date-picker/datepicker.js') }}"></script>
-  <script src="{{ asset('assets/js/datepicker/date-picker/datepicker.en.js') }}"></script>
-  <script src="{{ asset('assets/js/datepicker/date-picker/datepicker.custom.js') }}"></script>
-  <script>
-    document.getElementById("reference_number").placeholder = "Enter user's ID Number ...";
-    document.getElementById('reference_number').name = 'id_number';
-    function searchBy(search_by)
-    {
-        if(search_by.value == "id_number")
-        {
-            document.getElementById("reference_number").type = "text";
-            document.getElementById("reference_number").placeholder = "Enter user's ID Number ...";
-            document.getElementById('reference_number').name = 'id_number';
-        }
-        else if(search_by.value == "phone_number")
-        {
-            document.getElementById("reference_number").maxlength = "9";
-            document.getElementById("reference_number").type = "number";
-            document.getElementById("reference_number").placeholder = "Enter user's Phone (e.g. 766192332) ...";
-            document.getElementById('reference_number').name = 'phone_number';
-            
-        }
-        else
-        {
-            document.getElementById("reference_number").type = "text";
-            document.getElementById("reference_number").placeholder = "Enter user's First Name or Middle Name or Last Name ...";
-            document.getElementById('reference_number').name = 'cname';
-        }
-    }
- </script>
-  @endpush
+</div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
+<script>
+(function () {
+    var $ = window.jQuery;
+    if (!$ || !$.fn.select2) return;
+    $('#memberPicker').select2({
+        width: '100%',
+        placeholder: 'Search a member by name or phone...',
+        dropdownParent: $('#createLoginModal'),
+        ajax: { url: @json(route('portal-users-members')), dataType: 'json', delay: 250, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return d; } }
+    });
+})();
+</script>
+@endpush

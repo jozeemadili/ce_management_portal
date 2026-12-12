@@ -96,8 +96,11 @@
                 {{ optional($invitee->first_visit_date)->format('d M Y') ?? '—' }}
                 <div class="inv-meta">{{ optional($invitee->firstVisitProgram)->name }}</div>
                 @if($invitee->invitedByMember || $invitee->invited_by)
-                    <div class="inv-meta">Invited by {{ $invitee->invitedByMember ? trim($invitee->invitedByMember->first_name . ' ' . $invitee->invitedByMember->last_name) : $invitee->invited_by }}</div>
+                    <div class="inv-meta" style="color:#7c5cd1;">Won by {{ $invitee->invitedByMember ? trim($invitee->invitedByMember->first_name . ' ' . $invitee->invitedByMember->last_name) : $invitee->invited_by }}{{ $invitee->won_source === 'evangelism' ? ' (evangelism)' : '' }}
+                        @if($wc = optional(optional($invitee->invitedByMember)->cell_groups)->first()) · cell {{ strtoupper($wc->name) }}@endif
+                    </div>
                 @endif
+                @if(!$invitee->first_visit_date)<div class="inv-meta text-warning">Not yet in church</div>@endif
             </td>
             <td>
                 <span class="badge-pill badge-status-{{ $invitee->follow_up_status ?? 'new' }}">{{ \App\Http\Controllers\API\Church\InviteeController::STATUSES[$invitee->follow_up_status ?? 'new'] ?? ucfirst($invitee->follow_up_status) }}</span>
@@ -154,10 +157,14 @@
                         @php $myCell = $invitee->cell_groups->first(); $cells = $cellsByChurch->get($invitee->church_id, collect()); @endphp
                         <select name="cell_group_id" class="form-select">
                             <option value="">{{ $cells->isEmpty() ? 'No cell groups in ' . optional($invitee->church)->name . ' yet' : 'Not in a cell yet' }}</option>
+                            @php $winnerCell = optional(optional($invitee->invitedByMember)->cell_groups)->first(); @endphp
                             @foreach($cells as $cell)
-                                <option value="{{ $cell->id }}" @selected(optional($myCell)->id === $cell->id)>{{ strtoupper($cell->name) }}</option>
+                                <option value="{{ $cell->id }}" @selected(optional($myCell)->id === $cell->id)>{{ strtoupper($cell->name) }}{{ optional($winnerCell)->id === $cell->id ? '  ★ cell of ' . $invitee->invitedByMember->first_name : '' }}</option>
                             @endforeach
                         </select>
+                        @if($winnerCell && !$myCell && $cells->contains('id', $winnerCell->id))
+                            <div class="inv-meta mt-1" style="color:#7c5cd1;">Suggested: <strong>{{ strtoupper($winnerCell->name) }}</strong>, the cell of {{ trim($invitee->invitedByMember->first_name . ' ' . $invitee->invitedByMember->last_name) }} who won this soul.</div>
+                        @endif
                         <div class="inv-meta mt-1">Choosing a cell sets the status to <em>Connected to cell</em>.</div>
                     </div>
                     <div class="col-12">

@@ -385,6 +385,11 @@ class ChurchServices
             ]
         );
 
+        // A soul won through evangelism checking in for the first time.
+        if ($member->member_type === 'new_soul' && !$member->first_visit_date && !optional($occurrence->program)->is_training) {
+            $member->update(['first_visit_date' => $occurrence->occurrence_date->toDateString(), 'first_visit_program_id' => $occurrence->program_id]);
+        }
+
         return [$attendance, false];
     }
 

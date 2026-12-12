@@ -48,6 +48,7 @@ class Member extends Model
 		'marriage_dates' => 'date',
 		'date_of_birth' => 'date',
 		'first_visit_date' => 'date',
+		'won_on' => 'date',
 		'first_visit_program_id' => 'int',
 		'recorded_by' => 'int',
 	];
@@ -78,6 +79,8 @@ class Member extends Model
 		'invited_by_member_id',
 		'first_visit_program_id',
 		'first_visit_date',
+		'won_on',
+		'won_source',
 		'recorded_by',
 		'is_training',
 
@@ -269,7 +272,12 @@ class Member extends Model
 
 		if ($member) {
 			// Fill in details we didn't have yet; never overwrite what is there.
-			$missing = collect(['kingschat_username', 'email', 'location'])
+			// A soul won through evangelism who now visits gets their first visit.
+			$fields = ['kingschat_username', 'email', 'location'];
+			if ($member->member_type === 'new_soul') {
+				array_push($fields, 'first_visit_date', 'first_visit_program_id');
+			}
+			$missing = collect($fields)
 				->filter(fn ($field) => !empty($attributes[$field]) && empty($member->{$field}))
 				->mapWithKeys(fn ($field) => [$field => $attributes[$field]])
 				->all();

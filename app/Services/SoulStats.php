@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SoulStats
 {
-    public const FIRST_SEEN = 'COALESCE(first_visit_date, CAST(created_at AS DATE))';
+    // The day a soul was won: the evangelism date, else the first visit, else when recorded.
+    public const FIRST_SEEN = 'COALESCE(won_on, first_visit_date, CAST(created_at AS DATE))';
 
     /**
      * @param  array<int, int>|Collection|null  $churchIds  null = every church
@@ -35,7 +36,7 @@ class SoulStats
             // A person's own souls: the ones they brought / invited.
             ->when($winnerId, fn ($q) => $q->where('invited_by_member_id', $winnerId))
             ->where('is_training', false)
-            ->where(fn ($q) => $q->whereNotNull('first_visit_date')->orWhere('member_type', 'new_soul'))
+            ->where(fn ($q) => $q->whereNotNull('first_visit_date')->orWhereNotNull('won_on')->orWhere('member_type', 'new_soul'))
             ->when(!is_null($churchIds), fn ($q) => $q->whereIn('church_id', collect($churchIds)->all()))
             ->when($from, fn ($q) => $q->whereRaw(self::FIRST_SEEN . ' >= ?', [$from]))
             ->when($to, fn ($q) => $q->whereRaw(self::FIRST_SEEN . ' <= ?', [$to]));
@@ -155,7 +156,11 @@ class SoulStats
             'id' => $m->id,
             'name' => trim($m->first_name . ' ' . $m->last_name),
             'phone' => $m->phone,
-            'won_on' => optional($m->first_visit_date ?? $m->created_at)->toDateString(),
+            'won_on' => optional($m->won_on ?? $m->first_visit_date ?? $m->created_at)->toDateString(),
+            'source' => $m->won_source ?: ($m->first_visit_date ? 'visit' : 'event'),
+            // Evangelism souls: have they come to church yet?
+            'came_to_church' => (bool) $m->first_visit_date,
+            'first_visit' => optional($m->first_visit_date)->toDateString(),
             'church' => optional($m->church)->name,
             'status' => $status,
             'status_label' => $labels[$status] ?? ucfirst(str_replace('_', ' ', $status)),

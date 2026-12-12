@@ -329,7 +329,8 @@ class ChurchServiceController extends Controller
             })
             ->orderBy('first_name')->orderBy('last_name')
             ->limit(30)
-            ->get(['id', 'first_name', 'last_name', 'phone', 'member_type']);
+            ->with('invitedByMember:id,first_name,last_name')
+            ->get(['id', 'first_name', 'last_name', 'phone', 'member_type', 'invited_by', 'invited_by_member_id', 'first_visit_date']);
 
         $status = ProgramAttendance::where('occurrence_id', $occurrence->id)
             ->whereIn('member_id', $members->pluck('id'))
@@ -343,6 +344,9 @@ class ChurchServiceController extends Controller
             'new_soul' => $m->member_type === 'new_soul',
             'status' => optional($status->get($m->id))->attendance_status,
             'time' => optional(optional($status->get($m->id))->checked_in_at)->format('H:i'),
+            // Souls: who won them, and whether this is their first time in church.
+            'won_by' => $m->member_type === 'new_soul' ? \App\Services\Evangelism::wonBy($m) : null,
+            'never_visited' => $m->member_type === 'new_soul' && !$m->first_visit_date,
         ]));
     }
 
@@ -556,7 +560,7 @@ class ChurchServiceController extends Controller
 
         $occurrence->load(['program', 'church', 'reportClosedBy']);
         $counts = $occurrence->isReportClosed() ? $occurrence->report_summary : $this->services->counts($occurrence);
-        $checkIns = ProgramAttendance::with('member')
+        $checkIns = ProgramAttendance::with('member.invitedByMember')
             ->where('occurrence_id', $occurrence->id)
             ->whereIn('attendance_status', ['present', 'late'])
             ->orderBy('checked_in_at')
@@ -694,8 +698,11 @@ class ChurchServiceController extends Controller
     private function checkInResponse(ProgramOccurrence $occurrence, Member $member, string $method)
     {
         $occurrence->load('program', 'church');
+        $firstVisit = $member->member_type === 'new_soul' && !$member->first_visit_date;
         [$attendance, $already] = $this->services->checkIn($occurrence, $member, $method, Auth::id());
         $name = trim($member->first_name . ' ' . $member->last_name);
+        $wonBy = $member->member_type === 'new_soul' ? \App\Services\Evangelism::wonBy($member->loadMissing('invitedByMember')) : null;
+        $firstVisit = $firstVisit && !$already;
 
         return response()->json([
             'member' => [
@@ -707,7 +714,10 @@ class ChurchServiceController extends Controller
             'already' => $already,
             'message' => $already
                 ? "{$name} was already checked in at " . optional($attendance->checked_in_at)->format('H:i') . '.'
-                : "{$name} checked in" . ($attendance->attendance_status === 'late' ? ' (late)' : '') . '.',
+                : "{$name} checked in" . ($attendance->attendance_status === 'late' ? ' (late)' : '') . '.'
+                    . ($firstVisit ? ' First time in church!' : '') . ($wonBy ? " Won by {$wonBy}." : ''),
+            'won_by' => $wonBy,
+            'first_visit' => $firstVisit,
             'other_church' => (int) $member->church_id !== (int) $occurrence->church_id,
             'counts' => $this->services->counts($occurrence),
         ]);

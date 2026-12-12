@@ -132,7 +132,9 @@
             <tr>
                 <td>{{ optional($a->checked_in_at)->format('H:i') ?? '—' }}</td>
                 <td>{{ trim(optional($a->member)->first_name . ' ' . optional($a->member)->last_name) }}
-                    @if(optional($a->member)->member_type === 'new_soul')<span class="badge-pill badge-status-new ms-1">New soul</span>@endif</td>
+                    @if(optional($a->member)->member_type === 'new_soul')<span class="badge-pill badge-status-new ms-1">New soul</span>
+                        @if($wonBy = \App\Services\Evangelism::wonBy($a->member))<div style="font-size:.75rem;color:#7c5cd1;">Won by {{ $wonBy }}</div>@endif
+                    @endif</td>
                 <td><span class="badge-pill badge-status-{{ $a->attendance_status }}">{{ ucfirst($a->attendance_status) }}</span></td>
                 <td>{{ $occurrence->program->name }}, {{ $occurrence->occurrence_date->format('d M Y') }}</td>
                 <td>{{ optional($a->member)->location ?: '—' }}</td>

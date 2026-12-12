@@ -33,6 +33,7 @@
                             @endmenuVisible
                             @menuVisible('summary.my_souls')
                             <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
+                            <li><a href="{{route('my-souls.index', ['record' => 1])}}"> - Record Souls Won</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.souls_dashboard')
                             <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Souls Dashboard</a></li>

@@ -39,4 +39,31 @@ class MySoulsController extends Controller
             'souls' => $stats->soulsOf($member, $from, $to)->map(fn ($m) => SoulStats::row($m)),
         ]);
     }
+
+    /** Record Souls Won: people I reached through evangelism (names, phone, area). */
+    public function store(Request $request, \App\Services\Evangelism $evangelism)
+    {
+        $member = Auth::user()->member;
+        abort_unless($member, 403, 'Your account is not linked to a church member.');
+
+        $data = $request->validate([
+            'won_on' => 'required|date|before_or_equal:today',
+            'people' => 'required|array|min:1|max:30',
+            'people.*.first_name' => 'nullable|string|max:100',
+            'people.*.last_name' => 'nullable|string|max:100',
+            'people.*.phone' => 'nullable|string|max:30',
+            'people.*.location' => 'nullable|string|max:255',
+            'people.*.gender' => 'nullable|in:male,female',
+        ]);
+
+        $result = $evangelism->record($member, $data['people'], $data['won_on'], Auth::id());
+
+        $message = count($result['recorded'])
+            ? count($result['recorded']) . ' soul' . (count($result['recorded']) === 1 ? '' : 's') . ' recorded: ' . implode(', ', $result['recorded']) . '. Glory to God!'
+            : 'Nobody new was recorded.';
+
+        return redirect()->route('my-souls.index')
+            ->with('success', $message)
+            ->with('skipped', $result['skipped']);
+    }
 }

@@ -59,6 +59,7 @@ Route::prefix('v1')->group(function () {
 
         // Souls won / saved / pending: my own, and church-wide (pastors).
         Route::get('souls/mine', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'mine'])->name('souls.mine');
+        Route::post('souls/mine', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'record'])->name('souls.record');
         Route::get('souls/dashboard', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'dashboard'])->name('souls.dashboard');
 
         // My extra phone numbers.

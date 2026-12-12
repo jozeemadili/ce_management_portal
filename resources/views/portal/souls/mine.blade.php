@@ -18,11 +18,32 @@
     @slot('breadcrumb_title')
         <h3>My Souls</h3>
     @endslot
+    @slot('breadcrumb_action_buttons')
+        @if($member)
+        <li><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#recordSoulsModal"><i class="icofont icofont-plus-circle"></i> Record souls I won</button></li>
+        @endif
+    @endslot
     <li class="breadcrumb-item">Summary</li>
     <li class="breadcrumb-item active">My Souls</li>
 @endcomponent
 
 <div class="container-fluid">
+
+@if ($errors->any())
+    @foreach ($errors->all() as $error)
+        <div class="alert alert-danger alert-dismissible fade show">{{ $error }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    @endforeach
+@endif
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+@endif
+@if(session('skipped'))
+    <div class="alert alert-warning alert-dismissible fade show">
+        <strong>Not recorded:</strong>
+        <ul class="mb-0">@foreach(session('skipped') as $line)<li>{{ $line }}</li>@endforeach</ul>
+        <button class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
 
 @if(!$member)
     <div class="card prog-card"><div class="card-body prog-empty"><i class="icofont icofont-heart-alt"></i>Your account is not linked to a church member, so there are no souls to show.</div></div>
@@ -107,6 +128,14 @@
                                 <td>
                                     <span class="soul-status {{ $s['saved'] ? 'saved' : ($s['status'] === 'closed' ? 'closed' : '') }}">{{ $s['status_label'] }}</span>
                                     <div class="text-muted" style="font-size:.75rem;">Foundation {{ $s['foundation_done'] }}/{{ $s['foundation_total'] }}{{ $s['cell'] ? ' · Cell: ' . strtoupper($s['cell']) : '' }}</div>
+                                    <div style="font-size:.75rem;">
+                                        @if($s['came_to_church'])
+                                            <span class="text-success"><i class="icofont icofont-check-circled"></i> Came to church {{ \Illuminate\Support\Carbon::parse($s['first_visit'])->format('d M Y') }}</span>
+                                        @else
+                                            <span class="text-warning"><i class="icofont icofont-clock-time"></i> Not yet in church - invite them this Sunday</span>
+                                        @endif
+                                        @if($s['source'] === 'evangelism')<span class="text-muted"> · evangelism</span>@endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -118,6 +147,52 @@
         </div>
     </div>
 </div>
+
+{{-- Record souls I won (evangelism) --}}
+<div class="modal fade" id="recordSoulsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <form class="modal-content" method="POST" action="{{ route('my-souls.store') }}">
+            @csrf
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="icofont icofont-heart-alt"></i> Record souls I won</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted" style="font-size:.85rem;">
+                    People you reached through evangelism. They are recorded as new souls of {{ optional($member->church)->name }}, won by you.
+                    When they come to church and check in with their phone number, everyone sees they were won by you - and the follow-up team can put them in your cell.
+                </p>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3"><label class="form-label">Date won</label><input type="date" name="won_on" class="form-control" value="{{ old('won_on', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required></div>
+                </div>
+                <div id="soulRows">
+                    @foreach(old('people', [[]]) as $i => $p)
+                    <div class="row g-2 mb-2 soul-row">
+                        <div class="col-md-3"><input class="form-control" name="people[{{ $i }}][first_name]" value="{{ $p['first_name'] ?? '' }}" placeholder="First name *"></div>
+                        <div class="col-md-2"><input class="form-control" name="people[{{ $i }}][last_name]" value="{{ $p['last_name'] ?? '' }}" placeholder="Last name"></div>
+                        <div class="col-md-2"><input class="form-control" name="people[{{ $i }}][phone]" value="{{ $p['phone'] ?? '' }}" placeholder="Phone e.g. 0712345678"></div>
+                        <div class="col-md-3"><input class="form-control" name="people[{{ $i }}][location]" value="{{ $p['location'] ?? '' }}" placeholder="Where they live (area)"></div>
+                        <div class="col-md-1">
+                            <select class="form-select" name="people[{{ $i }}][gender]">
+                                <option value="">-</option>
+                                <option value="male" @selected(($p['gender'] ?? '') === 'male')>M</option>
+                                <option value="female" @selected(($p['gender'] ?? '') === 'female')>F</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1"><button type="button" class="btn btn-light w-100 remove-row" title="Remove"><i class="icofont icofont-close"></i></button></div>
+                    </div>
+                    @endforeach
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="addSoulRow"><i class="icofont icofont-plus"></i> Add another person</button>
+                <p class="text-muted mt-2 mb-0" style="font-size:.78rem;">A phone number is the best way for the church to recognise them when they come. Someone whose number is already in the system is not recorded twice.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary"><i class="icofont icofont-save"></i> Save souls</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endif
 
 </div>
@@ -126,6 +201,31 @@
 @if($member)
 @push('scripts')
 @include('portal.partials.chartjs')
+<script>
+(function () {
+    var rows = document.getElementById('soulRows');
+    var next = rows.querySelectorAll('.soul-row').length;
+    document.getElementById('addSoulRow').addEventListener('click', function () {
+        var tpl = rows.querySelector('.soul-row').cloneNode(true);
+        tpl.querySelectorAll('input, select').forEach(function (el) {
+            el.name = el.name.replace(/people\[\d+\]/, 'people[' + next + ']');
+            el.value = '';
+        });
+        next++;
+        rows.appendChild(tpl);
+        tpl.querySelector('input').focus();
+    });
+    rows.addEventListener('click', function (e) {
+        var btn = e.target.closest('.remove-row');
+        if (!btn) return;
+        if (rows.querySelectorAll('.soul-row').length > 1) btn.closest('.soul-row').remove();
+        else btn.closest('.soul-row').querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    });
+    if (@json(request()->boolean('record') || $errors->any()) && window.bootstrap) {
+        new bootstrap.Modal(document.getElementById('recordSoulsModal')).show();
+    }
+})();
+</script>
 <script>
 (function () {
     var el = document.getElementById('mySoulsTrend');

@@ -208,6 +208,7 @@ return [
         'api.services.*' => 'services.checkin',
         'api.invitees.*' => 'church_setup.invitees',
         'api.souls.mine' => 'summary.my_souls',
+        'api.souls.record' => 'summary.my_souls',
         'api.souls.dashboard' => ['church_setup.souls_dashboard', 'programs.new_souls'],
         'api.pledges.members.search' => 'pledges.manage',
         'api.pledges.*' => ['pledges.my_pledges', 'pledges.manage'],

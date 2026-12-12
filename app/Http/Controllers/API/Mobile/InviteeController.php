@@ -68,10 +68,16 @@ class InviteeController extends Controller
         $this->authorizeProgram('NEW_SOULS_VIEW');
         $this->assertMine($invitee);
 
-        $invitee->load(['church', 'firstVisitProgram', 'invitedByMember', 'foundationClasses', 'cell_groups']);
+        $invitee->load(['church', 'firstVisitProgram', 'invitedByMember.cell_groups', 'foundationClasses', 'cell_groups']);
+        // The cell of the person who won this soul, if it is in the same church.
+        $winnerCell = optional(optional($invitee->invitedByMember)->cell_groups)->first();
+        $suggested = $winnerCell && (int) $winnerCell->church_id === (int) $invitee->church_id
+            ? ['id' => $winnerCell->id, 'name' => $winnerCell->name, 'winner' => trim($invitee->invitedByMember->first_name . ' ' . $invitee->invitedByMember->last_name)]
+            : null;
 
         return response()->json([
             'data' => $this->payload($invitee, true),
+            'suggested_cell' => $suggested,
             'cells' => CellGroup::where('church_id', $invitee->church_id)->orderBy('name')->get(['id', 'name']),
             'statuses' => $this->statuses(),
             'foundation_total' => MemberFoundationClass::TOTAL,
@@ -145,6 +151,8 @@ class InviteeController extends Controller
             'first_visit_date' => optional($m->first_visit_date)->toDateString(),
             'first_visit_program' => optional($m->firstVisitProgram)->name,
             'invited_by' => $m->invitedByMember ? trim($m->invitedByMember->first_name . ' ' . $m->invitedByMember->last_name) : $m->invited_by,
+            'won_source' => $m->won_source,
+            'came_to_church' => (bool) $m->first_visit_date,
             'follow_up_status' => $status,
             'follow_up_label' => PortalInvitees::STATUSES[$status] ?? ucfirst(str_replace('_', ' ', $status)),
             'foundation' => [

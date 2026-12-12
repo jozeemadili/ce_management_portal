@@ -47,7 +47,7 @@ class InviteeController extends Controller
         $base = Member::newSouls()->whereIn('church_id', $churchIds);
 
         $invitees = (clone $base)
-            ->with(['church', 'firstVisitProgram', 'foundationClasses', 'cell_groups', 'invitedByMember', 'assignments.fromChurch', 'assignments.toChurch', 'assignments.assignedBy'])
+            ->with(['church', 'firstVisitProgram', 'foundationClasses', 'cell_groups', 'invitedByMember.cell_groups', 'assignments.fromChurch', 'assignments.toChurch', 'assignments.assignedBy'])
             ->when($request->filled('church'), fn ($q) => $q->where('church_id', (int) $request->church))
             ->when($request->filled('status'), fn ($q) => $q->where('follow_up_status', $request->status))
             ->when($request->get('assigned') === 'no', fn ($q) => $q->doesntHave('assignments'))

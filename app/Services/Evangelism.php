@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Member;
+use App\Models\ProgramAuditLog;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Souls a member won through evangelism (outside a service): recorded as
+ * new souls of the member's church, won by that member, so they count in
+ * My Souls / Souls Dashboard. When they later check in on a Sunday (found
+ * by phone), their first visit is recorded and "won by" shows at check-in.
+ */
+class Evangelism
+{
+    /**
+     * @param  array<int, array{first_name?: string, last_name?: ?string, phone?: ?string, location?: ?string, gender?: ?string}>  $people
+     * @return array{recorded: array<int, string>, skipped: array<int, string>}
+     */
+    public function record(Member $winner, array $people, string $wonOn, ?int $userId): array
+    {
+        $people = array_values(array_filter($people, fn ($p) => trim((string) ($p['first_name'] ?? '')) !== ''));
+        if (!$people) {
+            throw ValidationException::withMessages(['people' => 'Enter at least one name.']);
+        }
+
+        $winnerName = trim($winner->first_name . ' ' . $winner->last_name);
+        $recorded = [];
+        $skipped = [];
+
+        DB::transaction(function () use ($winner, $people, $wonOn, $userId, $winnerName, &$recorded, &$skipped) {
+            foreach ($people as $p) {
+                $name = trim(trim($p['first_name']) . ' ' . trim((string) ($p['last_name'] ?? '')));
+                $phone = trim((string) ($p['phone'] ?? ''));
+                $normalised = $phone !== '' ? Member::normalisedPhone($phone) : null;
+
+                if ($phone !== '' && !$normalised) {
+                    $skipped[] = "{$name}: \"{$phone}\" is not a valid phone number.";
+                    continue;
+                }
+
+                // Already known (any of their numbers): don't register twice.
+                if ($normalised && ($existing = Member::with('church', 'invitedByMember')->withPhone($normalised)->first())) {
+                    $who = trim($existing->first_name . ' ' . $existing->last_name);
+                    $skipped[] = $existing->member_type === 'member'
+                        ? "{$name}: {$normalised} is already a member ({$who}, " . optional($existing->church)->name . ').'
+                        : "{$name}: {$normalised} is already recorded ({$who}" . ($existing->invitedByMember ? ', won by ' . trim($existing->invitedByMember->first_name . ' ' . $existing->invitedByMember->last_name) : '') . ').';
+                    continue;
+                }
+
+                $soul = Member::create([
+                    'first_name' => trim($p['first_name']),
+                    'last_name' => trim((string) ($p['last_name'] ?? '')) ?: null,
+                    'phone' => $normalised,
+                    'location' => trim((string) ($p['location'] ?? '')) ?: null,
+                    'gender' => in_array($p['gender'] ?? null, ['male', 'female'], true) ? $p['gender'] : null,
+                    'church_id' => $winner->church_id,
+                    'member_type' => 'new_soul',
+                    'follow_up_status' => 'new',
+                    'invited_by_member_id' => $winner->id,
+                    'invited_by' => $winnerName,
+                    'won_on' => $wonOn,
+                    'won_source' => 'evangelism',
+                    'recorded_by' => $userId,
+                ]);
+                ProgramAuditLog::record('soul.won_evangelism', $soul, null, ['won_by' => $winner->id, 'won_on' => $wonOn]);
+                $recorded[] = $name;
+            }
+        });
+
+        return ['recorded' => $recorded, 'skipped' => $skipped];
+    }
+
+    /** "Won by NAME" for a soul (null for members / unknown). */
+    public static function wonBy(?Member $m): ?string
+    {
+        if (!$m) {
+            return null;
+        }
+        if ($m->invitedByMember) {
+            return trim($m->invitedByMember->first_name . ' ' . $m->invitedByMember->last_name);
+        }
+
+        return $m->invited_by ?: null;
+    }
+}

@@ -312,7 +312,11 @@
             var checked = m.status === 'present' || m.status === 'late';
             return '<div class="result-row">' +
                 '<div><div class="result-name">' + esc(m.name) + (m.new_soul ? ' <span class="badge-pill badge-status-new ms-1">New soul</span>' : '') + '</div>' +
-                '<div class="result-meta">' + esc(m.phone || 'No phone') + (checked ? ' &middot; checked in ' + esc(m.time) : '') + '</div></div>' +
+                '<div class="result-meta">' + esc(m.phone || 'No phone') + (checked ? ' &middot; checked in ' + esc(m.time) : '') + '</div>' +
+                (m.won_by || m.never_visited ? '<div class="result-meta" style="color:#7c5cd1;font-weight:600;">' +
+                    (m.never_visited ? 'First time in church' : '') + (m.never_visited && m.won_by ? ' &middot; ' : '') +
+                    (m.won_by ? 'Won by ' + esc(m.won_by) : '') + '</div>' : '') +
+                '</div>' +
                 '<div class="result-actions">' +
                 (checked
                     ? '<span class="badge-pill badge-status-' + m.status + '">' + (m.status === 'late' ? 'Late' : 'Present') + '</span>'

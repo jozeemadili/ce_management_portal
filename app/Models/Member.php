@@ -132,6 +132,19 @@ class Member extends Model
 		return $this->checkin_token;
 	}
 
+	/**
+	 * The member profile is the source of a person's name: when it (or the
+	 * email, or the linked login) changes, the login follows.
+	 */
+	protected static function booted()
+	{
+		static::saved(function (Member $member) {
+			if ($member->user_id && ($member->wasRecentlyCreated || $member->wasChanged(['first_name', 'last_name', 'email', 'user_id']))) {
+				app(\App\Services\MemberUserSync::class)->sync($member);
+			}
+		});
+	}
+
 	public function foundationClasses()
 	{
 		return $this->hasMany(MemberFoundationClass::class)->orderBy('class_no');

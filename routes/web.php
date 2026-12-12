@@ -76,6 +76,7 @@ Route::post('/feedback/{token}', [NewSoulFeedbackController::class, 'store'])->m
 // Member passwords (two-segment URLs so they are not caught by the "/{id}" route below)
 Route::get('/password/forgot', [MemberPasswordController::class, 'showForgot'])->name('password.forgot');
 Route::post('/password/forgot', [MemberPasswordController::class, 'checkForgot'])->middleware('throttle:password-reset')->name('password.forgot.check');
+Route::post('/password/forgot/resend', [MemberPasswordController::class, 'resendCode'])->middleware('throttle:password-reset')->name('password.forgot.resend');
 Route::get('/password/reset', [MemberPasswordController::class, 'showReset'])->name('password.reset');
 Route::post('/password/reset', [MemberPasswordController::class, 'saveReset'])->middleware('throttle:password-reset')->name('password.reset.save');
 Route::middleware('auth')->group(function () {

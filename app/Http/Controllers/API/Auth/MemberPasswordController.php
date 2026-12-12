@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AccountLogin;
+use App\Services\PasswordResetCodes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -57,68 +58,82 @@ class MemberPasswordController extends Controller
         return view('admin.authentication.password', [
             'mode' => 'forgot',
             'title' => 'Forgot Password',
-            'intro' => 'Enter the email address of your account.',
+            'intro' => 'Enter your phone number or email. We will send a code by SMS to the phone on your account.',
             'action' => route('password.forgot.check'),
-            'button' => 'Continue',
+            'button' => 'Send code',
         ]);
     }
 
-    public function checkForgot(Request $request)
+    /** Step 1: find the account (phone or email) and text it a 6-digit code. */
+    public function checkForgot(Request $request, PasswordResetCodes $codes)
     {
-        $request->validate(['email' => 'required|email']);
+        $request->validate(['login' => 'required|string|max:150']);
 
-        $user = AccountLogin::findUserByEmail($request->email);
-
-        if (!$user) {
-            return back()->withInput()->with('error', 'No account was found with that email.');
-        }
-
-        if ($user->status !== 'Active') {
-            return back()->withInput()->with('error', 'This account has been deactivated. Please contact the church office.');
+        $result = $codes->start($request->login);
+        if (!$result['ok']) {
+            return back()->withInput()->with('error', $result['message']);
         }
 
         $request->session()->put('password_reset', [
-            'user_id' => $user->id,
+            'user_id' => $result['user']->id,
+            'masked_phone' => $result['masked_phone'],
+            'login' => $request->login,
             'expires_at' => now()->addMinutes(self::RESET_WINDOW_MINUTES)->timestamp,
         ]);
 
-        return redirect()->route('password.reset');
+        return redirect()->route('password.reset')->with('info', $result['message']);
+    }
+
+    /** Sends the code again (after a short wait). */
+    public function resendCode(Request $request, PasswordResetCodes $codes)
+    {
+        $pending = $request->session()->get('password_reset');
+        if (!$pending || !$this->pendingResetUserId($request)) {
+            return redirect()->route('password.forgot')->with('error', 'Please enter your phone number or email again.');
+        }
+
+        $result = $codes->start($pending['login'] ?? '');
+
+        return redirect()->route('password.reset')->with($result['ok'] ? 'info' : 'error', $result['message']);
     }
 
     public function showReset(Request $request)
     {
         if (!$this->pendingResetUserId($request)) {
-            return redirect()->route('password.forgot')->with('error', 'Please enter your email again.');
+            return redirect()->route('password.forgot')->with('error', 'Please enter your phone number or email again.');
         }
 
         return view('admin.authentication.password', [
             'mode' => 'reset',
             'title' => 'Choose a New Password',
-            'intro' => 'Enter your new password twice.',
+            'intro' => 'Enter the 6-digit code we sent by SMS to ' . ($request->session()->get('password_reset.masked_phone') ?? 'your phone') . ', then your new password twice.',
             'action' => route('password.reset.save'),
             'button' => 'Update Password',
         ]);
     }
 
-    public function saveReset(Request $request)
+    /** Step 2: the code from the SMS and the new password. */
+    public function saveReset(Request $request, PasswordResetCodes $codes)
     {
         $userId = $this->pendingResetUserId($request);
 
         if (!$userId) {
-            return redirect()->route('password.forgot')->with('error', 'That took too long - please enter your email again.');
+            return redirect()->route('password.forgot')->with('error', 'That took too long - please enter your phone number or email again.');
         }
 
-        $request->validate(['password' => AccountLogin::newPasswordRules()]);
+        $request->validate([
+            'code' => 'required|string|max:10',
+            'password' => AccountLogin::newPasswordRules(),
+        ]);
 
-        User::whereKey($userId)->firstOrFail()->forceFill([
-            'password' => Hash::make($request->password),
-            'must_change_password' => false,
-            'is_first_time_pin' => false,
-        ])->save();
+        $result = $codes->complete(User::whereKey($userId)->firstOrFail(), $request->code, $request->password);
+        if (!$result['ok']) {
+            return back()->with('error', $result['message']);
+        }
 
         $request->session()->forget('password_reset');
 
-        return redirect()->route('login')->with('success', 'Password updated. You can now log in with your new password.');
+        return redirect()->route('login')->with('success', $result['message']);
     }
 
     private function pendingResetUserId(Request $request): ?int

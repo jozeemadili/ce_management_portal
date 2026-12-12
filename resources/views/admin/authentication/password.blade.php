@@ -29,14 +29,24 @@
 
 							@if($mode === 'forgot')
 	                        <div class="form-group">
-	                            <label>Email</label>
+	                            <label>Phone number or email</label>
 	                            <div class="input-group">
-	                                <span class="input-group-text"><i class="icon-email"></i></span>
-	                                <input class="form-control" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="name@example.com" />
+	                                <span class="input-group-text"><i class="icon-user"></i></span>
+	                                <input class="form-control" type="text" name="login" value="{{ old('login') }}" required autocomplete="username" placeholder="e.g. 0712345678 or name@example.com" />
 	                            </div>
-								@error('email')<span class="text-danger txt-secondary"> - {{ $message }}</span>@enderror
+								@error('login')<span class="text-danger txt-secondary"> - {{ $message }}</span>@enderror
 	                        </div>
 							@else
+							@if($mode === 'reset')
+	                        <div class="form-group">
+	                            <label>Code from the SMS</label>
+	                            <div class="input-group">
+	                                <span class="input-group-text"><i class="icon-key"></i></span>
+	                                <input class="form-control" type="text" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="6-digit code" style="letter-spacing:4px;" />
+	                            </div>
+								@error('code')<span class="text-danger txt-secondary"> - {{ $message }}</span>@enderror
+	                        </div>
+							@endif
 	                        <div class="form-group">
 	                            <label>New Password</label>
 	                            <div class="input-group">
@@ -58,6 +68,9 @@
 								<button style="width:100%" class="btn btn-primary btn-block" type="submit">{{ $button }}</button>
 							</div>
 
+							@if($info = Session::get('info'))
+							<div class="alert alert-info outline fade show" role="alert">{{ $info }}</div>
+							@endif
 							@if($message = Session::get('error'))
 							<div class="alert alert-danger outline alert-dismissible fade show" role="alert">
 								<i class="icon-info-alt txt-danger"></i> {{ $message }}
@@ -73,6 +86,12 @@
 								@endif
 							</p>
 	                    </form>
+						@if($mode === 'reset')
+						<form method="post" action="{{ route('password.forgot.resend') }}" class="text-center mt-2">
+							@csrf
+							<button type="submit" class="btn btn-link p-0">Didn't get the code? Send it again</button>
+						</form>
+						@endif
 	                </div>
 	            </div>
 	        </div>

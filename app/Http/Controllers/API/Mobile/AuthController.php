@@ -77,58 +77,49 @@ class AuthController extends Controller
      * return a one-time reset token valid for 10 minutes (no email is sent -
      * most members have no working email).
      */
-    public function forgotPassword(Request $request)
+    /**
+     * Forgot password, step 1: phone number (main or extra) or email; a
+     * 6-digit code is sent by SMS to the account's phone.
+     * Body: login (or email, from older app versions).
+     */
+    public function forgotPassword(Request $request, \App\Services\PasswordResetCodes $codes)
     {
-        $request->validate(['email' => 'required|email']);
+        $login = $request->input('login', $request->input('email'));
+        $request->merge(['login' => $login])->validate(['login' => 'required|string|max:150']);
 
-        $user = AccountLogin::findUserByEmail($request->email);
-
-        if (!$user) {
-            return response()->json(['message' => 'No account was found with that email.'], 404);
+        $result = $codes->start($login);
+        if (!$result['ok']) {
+            return response()->json(['message' => $result['message']], 422);
         }
 
-        if ($user->status !== 'Active') {
-            return response()->json(['message' => 'This account has been deactivated. Please contact the church office.'], 403);
-        }
-
-        $token = Str::random(64);
-        Cache::put($this->resetCacheKey($user->id), hash('sha256', $token), now()->addMinutes(10));
-
-        return response()->json(['message' => 'Email confirmed. Choose a new password.', 'reset_token' => $token, 'expires_in' => 600]);
+        return response()->json([
+            'message' => $result['message'],
+            'masked_phone' => $result['masked_phone'],
+            'expires_in' => \App\Services\PasswordResetCodes::MINUTES * 60,
+        ]);
     }
 
     /**
-     * Forgot password, step 2: email + reset_token from step 1 + new password.
+     * Forgot password, step 2: the same login, the code from the SMS and
+     * the new password (password + password_confirmation).
      */
-    public function resetPassword(Request $request)
+    public function resetPassword(Request $request, \App\Services\PasswordResetCodes $codes)
     {
+        $request->merge(['login' => $request->input('login', $request->input('email'))]);
         $request->validate([
-            'email' => 'required|email',
-            'reset_token' => 'required|string',
+            'login' => 'required|string|max:150',
+            'code' => 'required|string|max:10',
             'password' => AccountLogin::newPasswordRules(),
         ]);
 
-        $user = AccountLogin::findUserByEmail($request->email);
-        $expected = $user ? Cache::get($this->resetCacheKey($user->id)) : null;
-
-        if (!$expected || !hash_equals($expected, hash('sha256', $request->reset_token))) {
-            return response()->json(['message' => 'This reset has expired - please enter your email again.'], 422);
+        $user = AccountLogin::findUser($request->login);
+        if (!$user) {
+            return response()->json(['message' => 'No account was found with that phone number or email.'], 422);
         }
 
-        Cache::forget($this->resetCacheKey($user->id));
+        $result = $codes->complete($user, $request->code, $request->password);
 
-        $user->forceFill([
-            'password' => Hash::make($request->password),
-            'must_change_password' => false,
-            'is_first_time_pin' => false,
-        ])->save();
-
-        return response()->json(['message' => 'Password updated. You can now log in.']);
-    }
-
-    private function resetCacheKey(int $userId): string
-    {
-        return "mobile-password-reset:{$userId}";
+        return response()->json(['message' => $result['message']], $result['ok'] ? 200 : 422);
     }
 
     public function logout(Request $request)

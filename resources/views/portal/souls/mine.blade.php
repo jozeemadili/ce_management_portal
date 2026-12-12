@@ -23,7 +23,7 @@
         <li><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#recordSoulsModal"><i class="icofont icofont-plus-circle"></i> Record souls I won</button></li>
         @endif
     @endslot
-    <li class="breadcrumb-item">Summary</li>
+    <li class="breadcrumb-item">Souls</li>
     <li class="breadcrumb-item active">My Souls</li>
 @endcomponent
 
@@ -158,7 +158,7 @@
 {{-- Record souls I won (evangelism) --}}
 <div class="modal fade" id="recordSoulsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <form class="modal-content" method="POST" action="{{ route('my-souls.store') }}">
+        <form class="modal-content" method="POST" action="{{ route('my-souls.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title"><i class="icofont icofont-heart-alt"></i> Record souls I won</h5>
@@ -180,6 +180,11 @@
                         <input type="hidden" name="lat" id="locLat" value="{{ old('lat') }}">
                         <input type="hidden" name="lng" id="locLng" value="{{ old('lng') }}">
                         <input type="hidden" name="accuracy" id="locAcc" value="{{ old('accuracy') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Photo / selfie with them (optional)</label>
+                        <input type="file" name="photo" class="form-control" accept="image/*">
+                        <small class="text-muted">Shows on the Souls Map when someone clicks the place.</small>
                     </div>
                 </div>
                 <div id="soulRows">

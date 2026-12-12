@@ -154,12 +154,15 @@ class SoulStats
             ->whereNotNull('won_lat')->whereNotNull('won_lng')
             ->with(['church:id,name', 'invitedByMember:id,first_name,last_name'])
             ->limit(5000)
-            ->get(['id', 'first_name', 'church_id', 'member_type', 'location', 'won_on', 'first_visit_date', 'created_at',
+            ->get(['id', 'first_name', 'last_name', 'phone', 'won_photo', 'church_id', 'member_type', 'location', 'won_on', 'first_visit_date', 'created_at',
                 'won_lat', 'won_lng', 'won_accuracy', 'invited_by', 'invited_by_member_id'])
             ->map(fn ($m) => [
                 'lat' => (float) $m->won_lat,
                 'lng' => (float) $m->won_lng,
-                'name' => $m->first_name,
+                'id' => $m->id,
+                'name' => trim($m->first_name . ' ' . $m->last_name),
+                'phone' => $m->phone,
+                'photo' => $m->won_photo ? route('souls.photo', $m->id) : null,
                 'area' => $m->location,
                 'won_on' => optional($m->won_on ?? $m->first_visit_date ?? $m->created_at)->toDateString(),
                 'won_by' => Evangelism::wonBy($m),

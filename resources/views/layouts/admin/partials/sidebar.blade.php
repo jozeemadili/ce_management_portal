@@ -26,11 +26,19 @@
                     </li>
                     @menuVisible('summary')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls') || request()->is('v1/new-invitees/dashboard') || request()->is('v1/souls-map')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/dashboard') || request()->is('v1/summary') || request()->is('v1/my-souls') || request()->is('v1/new-invitees/dashboard') || request()->is('v1/souls-map')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ request()->is('v1/dashboard', 'v1/summary') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/dashboard', 'v1/summary') ? 'block' : '' }};">
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
                             @endmenuVisible
+                        </ul>
+                    </li>
+                    @endmenuVisible
+
+                    @menuVisible('souls')
+                    <li class="dropdown">
+                        <a class="nav-link menu-title {{ request()->is('v1/my-souls', 'v1/new-invitees*', 'v1/souls-map') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="heart"></i><span>Souls</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/my-souls', 'v1/new-invitees*', 'v1/souls-map') ? 'block' : '' }};">
                             @menuVisible('summary.my_souls')
                             <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
                             <li><a href="{{route('my-souls.index', ['record' => 1])}}"> - Record Souls Won</a></li>
@@ -41,14 +49,17 @@
                             @menuVisible('church_setup.souls_map')
                             <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
                             @endmenuVisible
+                            @menuVisible('church_setup.invitees')
+                            <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - Follow-up (New Invitees)</a></li>
+                            @endmenuVisible
                         </ul>
                     </li>
                     @endmenuVisible
 
                     @menuVisible('church_setup')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/new-invitees*', 'v1/cell*', 'v1/department*') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="settings"></i><span>Church Setup</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/new-invitees*', 'v1/cell*', 'v1/department*') ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/cell*', 'v1/department*') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="settings"></i><span>Church Setup</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/cell*', 'v1/department*') ? 'block' : '' }};">
                             @menuVisible('church_setup.churches')
                             <li><a href="{{route('churches-management')}}" class="{{routeActive('churches-management')}}"> - Churches</a></li>
                             @endmenuVisible
@@ -63,15 +74,6 @@
                             @endmenuVisible
                             @menuVisible('church_setup.duplicates')
                             <li><a href="{{route('duplicates.index')}}" class="{{routeActive('duplicates.index')}}"> - Duplicate Members</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.invitees')
-                            <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - New Invitees</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.souls_dashboard')
-                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Souls Dashboard</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.souls_map')
-                            <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.cells')
                             <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell Management</a></li>

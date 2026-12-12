@@ -153,6 +153,13 @@ class MenuAccess
             if (isset($catalog[$key])) {
                 $out[] = $key;
                 array_push($out, ...array_keys($catalog[$key]['children']));
+                // Sub-menus that moved out of this main menu stay included.
+                foreach (config('menu_access.moved.' . $key, []) as $moved) {
+                    $out[] = $moved;
+                    if ($parent = $this->parentOf($moved)) {
+                        $out[] = $parent;
+                    }
+                }
             } elseif ($parent = $this->parentOf($key)) {
                 $out[] = $key;
                 $out[] = $parent;

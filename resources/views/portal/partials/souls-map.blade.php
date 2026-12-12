@@ -40,10 +40,12 @@
         points.forEach(function (p) {
             var color = p.saved ? '#1fa971' : (p.came ? '#2e5aac' : '#7c5cd1');
             L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95 })
-                .bindPopup('<strong>' + esc(p.name) + '</strong>' + (p.area ? ' &middot; ' + esc(p.area) : '') +
+                .bindPopup((p.photo ? '<a href="' + esc(p.photo) + '" target="_blank"><img src="' + esc(p.photo) + '" alt="" loading="lazy" style="display:block;width:220px;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:6px;"></a>' : '') +
+                    '<strong>' + esc(p.name) + '</strong>' + (p.area ? ' &middot; ' + esc(p.area) : '') +
+                    (p.phone ? '<br><a href="tel:' + esc(p.phone) + '">' + esc(p.phone) + '</a>' : '') +
                     '<br>Won ' + esc(p.won_on) + (p.won_by ? ' by ' + esc(p.won_by) : '') +
                     (p.church ? '<br>' + esc(p.church) : '') +
-                    '<br>' + (p.saved ? 'Saved (member)' : (p.came ? 'Came to church' : 'Not yet in church')))
+                    '<br>' + (p.saved ? 'Saved (member)' : (p.came ? 'Came to church' : 'Not yet in church')), { maxWidth: 240 })
                 .addTo(cluster);
         });
         cluster.addTo(map);

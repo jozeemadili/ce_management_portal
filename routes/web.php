@@ -93,6 +93,7 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::get('my-souls', [\App\Http\Controllers\API\Church\MySoulsController::class, 'index'])->name('my-souls.index');
     Route::post('my-souls', [\App\Http\Controllers\API\Church\MySoulsController::class, 'store'])->name('my-souls.store');
     Route::get('souls-map', [\App\Http\Controllers\API\Church\SoulsMapController::class, 'index'])->name('souls-map.index');
+    Route::get('souls/{member}/photo', [\App\Http\Controllers\API\Church\SoulsMapController::class, 'photo'])->name('souls.photo');
     
     //Security
     // Route::get('church/management', [ChurchManagementController::class, 'get'])->name('church-management');

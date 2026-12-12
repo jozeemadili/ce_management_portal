@@ -44,4 +44,22 @@ class SoulsMapController extends Controller
             'total' => $total,
         ]);
     }
+
+    /**
+     * The photo taken when a soul was recorded. Only for the soul winner and
+     * for people who see souls of that church (map / dashboard / follow-up).
+     */
+    public function photo(\App\Models\Member $member)
+    {
+        abort_unless($member->won_photo && \Illuminate\Support\Facades\Storage::disk('local')->exists($member->won_photo), 404);
+        $user = Auth::user();
+        $isWinner = $user->member && $user->member->id === $member->invited_by_member_id;
+        $canSee = app(\App\Services\MenuAccess::class)->can($user, ['church_setup.souls_map', 'church_setup.souls_dashboard', 'church_setup.invitees'])
+            && ($user->role === 'ADMIN' || app(\App\Services\ChurchScope::class)->sees((int) $member->church_id, $user));
+        abort_unless($isWinner || $canSee, 403);
+
+        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($member->won_photo), [
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
 }

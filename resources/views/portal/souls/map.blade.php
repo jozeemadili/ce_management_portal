@@ -12,7 +12,7 @@
     @slot('breadcrumb_title')
         <h3>Souls Map</h3>
     @endslot
-    <li class="breadcrumb-item">Summary</li>
+    <li class="breadcrumb-item">Souls</li>
     <li class="breadcrumb-item active">Souls Map</li>
 @endcomponent
 

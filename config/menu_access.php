@@ -37,9 +37,18 @@ return [
     // A main menu key brings all its sub-menus.
     'heads' => [
         'church_setup',
+        'church_setup.invitees',
+        'church_setup.souls_dashboard',
+        'church_setup.souls_map',
         'pledges.dashboard',
         'pledges.campaigns',
         'pledges.contributions',
+    ],
+
+    // Sub-menus that moved to another main menu: a grant of the old main
+    // menu still includes them.
+    'moved' => [
+        'church_setup' => ['church_setup.invitees', 'church_setup.souls_dashboard', 'church_setup.souls_map'],
     ],
 
     'menus' => [
@@ -47,7 +56,17 @@ return [
             'label' => 'Summary',
             'children' => [
                 'summary.home' => 'Summary',
-                'summary.my_souls' => 'My Souls',
+            ],
+        ],
+        // Everything about souls in one place. The keys keep their old names
+        // so menus already given in Access Control still work.
+        'souls' => [
+            'label' => 'Souls',
+            'children' => [
+                'summary.my_souls' => 'My Souls & Record Souls Won',
+                'church_setup.souls_dashboard' => 'Souls Dashboard',
+                'church_setup.souls_map' => 'Souls Map',
+                'church_setup.invitees' => 'Follow-up (New Invitees)',
             ],
         ],
         'church_setup' => [
@@ -58,9 +77,6 @@ return [
                 'church_setup.members' => 'Churches Member',
                 'church_setup.member_titles' => 'Member Titles',
                 'church_setup.duplicates' => 'Duplicate Members',
-                'church_setup.invitees' => 'New Invitees',
-                'church_setup.souls_dashboard' => 'Souls Dashboard',
-                'church_setup.souls_map' => 'Souls Map',
                 'church_setup.cells' => 'Cell Management',
                 'church_setup.departments' => 'Department Management',
             ],

@@ -58,9 +58,10 @@ class SoulsController extends Controller
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
             'accuracy' => 'nullable|numeric|min:0',
+            'photo' => 'nullable|image|max:8192',
         ]);
 
-        $result = $evangelism->record($member, $data['people'], $data['won_on'] ?? now()->toDateString(), Auth::id(), $request->only(['lat', 'lng', 'accuracy']));
+        $result = $evangelism->record($member, $data['people'], $data['won_on'] ?? now()->toDateString(), Auth::id(), $request->only(['lat', 'lng', 'accuracy']), $request->file('photo'));
         $n = count($result['recorded']);
 
         return response()->json([

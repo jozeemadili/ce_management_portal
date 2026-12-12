@@ -85,7 +85,7 @@ class Member extends Model
 		'won_source',
 		'won_lat',
 		'won_lng',
-		'won_accuracy',
+		'won_accuracy', 'won_photo',
 		'recorded_by',
 		'is_training',
 

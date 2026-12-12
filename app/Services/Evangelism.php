@@ -20,7 +20,7 @@ class Evangelism
      * @param  array{lat: float, lng: float, accuracy?: ?int}|null  $where  GPS of the place the souls were won
      * @return array{recorded: array<int, string>, skipped: array<int, string>}
      */
-    public function record(Member $winner, array $people, string $wonOn, ?int $userId, ?array $where = null): array
+    public function record(Member $winner, array $people, string $wonOn, ?int $userId, ?array $where = null, ?\Illuminate\Http\UploadedFile $photo = null): array
     {
         $where = self::validLocation($where);
         $people = array_values(array_filter($people, fn ($p) => trim((string) ($p['first_name'] ?? '')) !== ''));
@@ -29,10 +29,12 @@ class Evangelism
         }
 
         $winnerName = trim($winner->first_name . ' ' . $winner->last_name);
+        // One photo for the whole group, kept private (served via souls.photo).
+        $photoPath = $photo ? $photo->store('soul-photos/' . now()->format('Y/m'), 'local') : null;
         $recorded = [];
         $skipped = [];
 
-        DB::transaction(function () use ($winner, $people, $wonOn, $userId, $winnerName, $where, &$recorded, &$skipped) {
+        DB::transaction(function () use ($winner, $people, $wonOn, $userId, $winnerName, $where, $photoPath, &$recorded, &$skipped) {
             foreach ($people as $p) {
                 $name = trim(trim($p['first_name']) . ' ' . trim((string) ($p['last_name'] ?? '')));
                 $phone = trim((string) ($p['phone'] ?? ''));
@@ -68,12 +70,17 @@ class Evangelism
                     'won_lat' => $where['lat'] ?? null,
                     'won_lng' => $where['lng'] ?? null,
                     'won_accuracy' => $where['accuracy'] ?? null,
+                    'won_photo' => $photoPath,
                     'recorded_by' => $userId,
                 ]);
                 ProgramAuditLog::record('soul.won_evangelism', $soul, null, ['won_by' => $winner->id, 'won_on' => $wonOn]);
                 $recorded[] = $name;
             }
         });
+
+        if ($photoPath && !$recorded) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($photoPath);
+        }
 
         return ['recorded' => $recorded, 'skipped' => $skipped];
     }

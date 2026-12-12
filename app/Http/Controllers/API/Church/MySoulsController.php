@@ -58,9 +58,10 @@ class MySoulsController extends Controller
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
             'accuracy' => 'nullable|numeric|min:0',
+            'photo' => 'nullable|image|max:8192',
         ]);
 
-        $result = $evangelism->record($member, $data['people'], $data['won_on'], Auth::id(), $request->only(['lat', 'lng', 'accuracy']));
+        $result = $evangelism->record($member, $data['people'], $data['won_on'], Auth::id(), $request->only(['lat', 'lng', 'accuracy']), $request->file('photo'));
 
         $message = count($result['recorded'])
             ? count($result['recorded']) . ' soul' . (count($result['recorded']) === 1 ? '' : 's') . ' recorded: ' . implode(', ', $result['recorded']) . '. Glory to God!'

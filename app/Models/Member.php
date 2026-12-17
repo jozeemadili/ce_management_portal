@@ -195,6 +195,13 @@ class Member extends Model
 		return $query->where('member_type', 'new_soul')->where('is_training', false)->whereNull('removed_at');
 	}
 
+	public function bible_classes()
+	{
+		return $this->belongsToMany(BibleClass::class, 'bible_class_members')
+					->withPivot('id', 'role')
+					->withTimestamps();
+	}
+
 	public function prayerRequests()
 	{
 		return $this->hasMany(PrayerRequest::class);

@@ -47,6 +47,17 @@ class GroupMembers
             'one_per_person' => false,
             'noun' => 'department',
         ],
+        'bible_class' => [
+            'model' => \App\Models\BibleClass::class,
+            'table' => 'bible_class_members',
+            'key' => 'bible_class_id',
+            'relation' => 'bible_classes',
+            'roles' => ['TEACHER' => 'Teacher', 'ASSISTANT_TEACHER' => 'Assistant Teacher', 'STUDENT' => 'Student'],
+            'single' => [],
+            'member_role' => 'STUDENT',
+            'one_per_person' => false,
+            'noun' => 'class',
+        ],
     ];
 
     public function __construct(private ChurchScope $scope)

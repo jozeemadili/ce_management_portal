@@ -42,6 +42,9 @@
                             @if(auth()->check() && auth()->user()->member && \App\Models\CellGroupMember::where('member_id', auth()->user()->member->id)->whereIn('role', \App\Services\CellReports::LEADER_ROLES)->exists())
                             <li><a href="{{route('cell-reports.mine')}}" class="{{routeActive('cell-reports.mine')}}"> - My Cell Report</a></li>
                             @endif
+                            @if(auth()->check() && auth()->user()->member && \Illuminate\Support\Facades\DB::table('bible_class_members')->where('member_id', auth()->user()->member->id)->whereIn('role', \App\Models\BibleClass::TEACHER_ROLES)->exists())
+                            <li><a href="{{route('bible-classes.mine')}}" class="{{routeActive('bible-classes.mine')}}"> - My Bible Class</a></li>
+                            @endif
                         </ul>
                     </li>
                     @endmenuVisible
@@ -119,6 +122,9 @@
                             @endmenuVisible
                             @menuVisible('church_setup.cells')
                             <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell System</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.bible_classes')
+                            <li><a href="{{route('bible-classes.index')}}" class="{{routeActive('bible-classes.index')}}"> - Bible Classes</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.cell_reports')
                             <li><a href="{{route('cell-reports.index')}}" class="{{routeActive('cell-reports.index')}}"> - Cell Reports</a></li>

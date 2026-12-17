@@ -59,6 +59,10 @@ Route::prefix('v1')->group(function () {
         Route::post('invitees/{invitee}/make-member', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'makeMember'])->name('invitees.make-member');
         Route::post('invitees/{invitee}/remove', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'remove'])->name('invitees.remove');
 
+        // Bible classes (teachers).
+        Route::get('bible-classes/mine', [\App\Http\Controllers\API\Mobile\BibleClassController::class, 'mine'])->name('bible-classes.mine');
+        Route::post('bible-classes/{class}/students/{member}/progress', [\App\Http\Controllers\API\Mobile\BibleClassController::class, 'progress'])->name('bible-classes.progress');
+
         // Cell reports.
         Route::get('cell-reports/mine', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'mine'])->name('cell-reports.mine');
         Route::get('cell-reports/overview', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'overview'])->name('cell-reports.overview');

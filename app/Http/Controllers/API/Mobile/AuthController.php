@@ -162,6 +162,7 @@ class AuthController extends Controller
             'menus' => app(\App\Services\MenuAccess::class)->keys($user),
             // Cell leaders / assistants get "My Cell Report".
             'leads_cells' => app(\App\Services\CellReports::class)->cellsLedBy($user)->isNotEmpty(),
+            'teaches_classes' => app(\App\Services\BibleClasses::class)->taughtBy($user)->isNotEmpty(),
             'member' => $member ? [
                 'id' => $member->id,
                 'first_name' => $member->first_name,

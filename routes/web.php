@@ -295,6 +295,17 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('new-invitees/{invitee}/update', [InviteeController::class, 'update'])->name('invitees.update');
     Route::post('new-invitees/{invitee}/assign', [InviteeController::class, 'assign'])->name('invitees.assign');
     Route::post('new-invitees/{invitee}/make-member', [InviteeController::class, 'makeMember'])->name('invitees.make-member');
+    Route::get('bible-classes', [\App\Http\Controllers\API\Church\BibleClassController::class, 'index'])->name('bible-classes.index');
+    Route::post('bible-classes', [\App\Http\Controllers\API\Church\BibleClassController::class, 'store'])->name('bible-classes.store');
+    Route::get('bible-classes/mine', [\App\Http\Controllers\API\Church\BibleClassController::class, 'mine'])->name('bible-classes.mine');
+    Route::put('bible-classes/{class}', [\App\Http\Controllers\API\Church\BibleClassController::class, 'update'])->name('bible-classes.update');
+    Route::post('bible-classes/{class}/status', [\App\Http\Controllers\API\Church\BibleClassController::class, 'status'])->name('bible-classes.status');
+    Route::get('bible-classes/{class}/candidates', [\App\Http\Controllers\API\Church\BibleClassController::class, 'candidates'])->name('bible-classes.members.candidates');
+    Route::post('bible-classes/{class}/members', [\App\Http\Controllers\API\Church\BibleClassController::class, 'addMember'])->name('bible-classes.members.add');
+    Route::post('bible-classes/{class}/members/{member}/role', [\App\Http\Controllers\API\Church\BibleClassController::class, 'setRole'])->name('bible-classes.members.role');
+    Route::post('bible-classes/{class}/members/{member}/move', [\App\Http\Controllers\API\Church\BibleClassController::class, 'moveMember'])->name('bible-classes.members.move');
+    Route::delete('bible-classes/{class}/members/{member}', [\App\Http\Controllers\API\Church\BibleClassController::class, 'removeMember'])->name('bible-classes.members.remove');
+    Route::post('bible-classes/{class}/students/{member}/progress', [\App\Http\Controllers\API\Church\BibleClassController::class, 'progress'])->name('bible-classes.progress');
     Route::get('cell-reports/mine', [\App\Http\Controllers\API\Church\CellReportController::class, 'mine'])->name('cell-reports.mine');
     Route::post('cell-reports', [\App\Http\Controllers\API\Church\CellReportController::class, 'store'])->name('cell-reports.store');
     Route::get('cell-reports', [\App\Http\Controllers\API\Church\CellReportController::class, 'index'])->name('cell-reports.index');

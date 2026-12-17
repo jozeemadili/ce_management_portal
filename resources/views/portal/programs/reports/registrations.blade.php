@@ -23,7 +23,7 @@
             </a>
         </li>
     @endslot
-    <li class="breadcrumb-item"><a href="{{ route('program-reports.index') }}">Reports</a></li>
+    <li class="breadcrumb-item">Programs</li>
     <li class="breadcrumb-item active">Registrations</li>
 @endcomponent
 
@@ -32,6 +32,10 @@
 <div class="card prog-card mb-3">
     <div class="card-body">
         <form method="GET" class="prog-filter-bar row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Name, phone or reference">
+            </div>
             <div class="col-md-3">
                 <label class="form-label">Program</label>
                 <select name="program_id" class="form-control">

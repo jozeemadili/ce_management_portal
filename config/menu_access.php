@@ -49,6 +49,8 @@ return [
     // menu still includes them.
     'moved' => [
         'church_setup' => ['church_setup.invitees', 'church_setup.souls_dashboard', 'church_setup.souls_map'],
+        'programs' => ['programs.new_souls', 'programs.sms', 'programs.settings'],
+        'pledges' => ['pledges.settings'],
     ],
 
     'menus' => [
@@ -58,31 +60,20 @@ return [
                 'summary.home' => 'Summary',
             ],
         ],
-        // Everything about souls in one place. The keys keep their old names
-        // so menus already given in Access Control still work.
+        // Main menu keys and sub-menu keys keep their old names (only labels
+        // and places changed) so Access Control grants and the app still work.
         'souls' => [
-            'label' => 'Souls',
+            'label' => 'Evangelism',
             'children' => [
+                'church_setup.souls_dashboard' => 'Dashboard',
                 'summary.my_souls' => 'My Souls & Record Souls Won',
-                'church_setup.souls_dashboard' => 'Souls Dashboard',
                 'church_setup.souls_map' => 'Souls Map',
-                'church_setup.invitees' => 'Follow-up (New Invitees)',
-            ],
-        ],
-        'church_setup' => [
-            'label' => 'Church Setup',
-            'children' => [
-                'church_setup.churches' => 'Churches',
-                'church_setup.churches_tree' => 'Churches tree',
-                'church_setup.members' => 'Churches Member',
-                'church_setup.member_titles' => 'Member Titles',
-                'church_setup.duplicates' => 'Duplicate Members',
-                'church_setup.cells' => 'Cell Management',
-                'church_setup.departments' => 'Department Management',
+                'church_setup.invitees' => 'Tracking (Follow-up)',
+                'programs.new_souls' => 'New Souls',
             ],
         ],
         'pledges' => [
-            'label' => 'Pledges',
+            'label' => 'Partnership',
             'children' => [
                 'pledges.dashboard' => 'Dashboard',
                 'pledges.campaigns' => 'Campaigns',
@@ -91,32 +82,49 @@ return [
                 'pledges.contributions' => 'Contributions / Fulfillment',
                 'pledges.live' => 'Live Presentation',
                 'pledges.reports' => 'Reports',
-                'pledges.settings' => 'Settings',
+            ],
+        ],
+        'church_setup' => [
+            'label' => 'Administration',
+            'children' => [
+                'church_setup.churches' => 'Churches',
+                'church_setup.churches_tree' => 'Churches tree',
+                'church_setup.members' => 'Membership',
+                'church_setup.member_titles' => 'Member Titles',
+                'church_setup.duplicates' => 'Duplicate Members',
+                'church_setup.cells' => 'Cell System',
+                'church_setup.departments' => 'Departments',
             ],
         ],
         'services' => [
-            'label' => 'Church Services',
+            'label' => 'Church Attendance',
             'children' => [
-                'services.services' => 'Services',
-                'services.checkin' => 'Service Check-in',
                 'services.dashboard' => 'Services Dashboard',
+                'services.checkin' => 'Check-in',
+                'services.services' => 'Services',
                 'services.times' => 'Service Times',
                 'services.my_qr' => 'My Check-in QR',
                 'services.manage' => 'Manage services (quick setup, training, activate)',
             ],
         ],
         'programs' => [
-            'label' => 'Programs & Attendance',
+            'label' => 'Programs',
             'children' => [
                 'programs.dashboard' => 'Dashboard',
                 'programs.programs' => 'Programs',
-                'programs.attendance' => 'Attendance',
+                'programs.registrations' => 'Registrations (all programs)',
                 'programs.my_registrations' => 'My Registrations',
-                'programs.new_souls' => 'New Souls',
-                'programs.payments' => 'Payments to Confirm',
+                'programs.payments' => 'Payments',
                 'programs.reports' => 'Reports',
+                'programs.attendance' => 'Attendance',
+            ],
+        ],
+        'communication' => [
+            'label' => 'Communication',
+            'children' => [
                 'programs.sms' => 'SMS Templates',
-                'programs.settings' => 'Settings',
+                'communication.reminders' => 'SMS Reminders',
+                'communication.general_sms' => 'General SMS',
             ],
         ],
         'security' => [
@@ -125,6 +133,8 @@ return [
                 'security.profile' => 'Your Profile',
                 'security.users' => 'System Users',
                 'security.access_control' => 'Access Control',
+                'pledges.settings' => 'Partnership Settings',
+                'programs.settings' => 'Programs Settings',
             ],
         ],
     ],
@@ -205,8 +215,12 @@ return [
         'new-souls.*' => 'programs.new_souls',
         'program-reports.attendance*' => 'programs.attendance',
         'program-reports.pdf-attendance' => 'programs.attendance',
+        'program-reports.registrations*' => ['programs.registrations', 'programs.reports'],
         'program-reports.*' => 'programs.reports',
+        'program-sms.remind' => ['programs.sms', 'communication.reminders', 'programs.programs'],
         'program-sms.*' => 'programs.sms',
+        'sms-reminders.*' => 'communication.reminders',
+        'general-sms.*' => 'communication.general_sms',
         'program-settings.*' => 'programs.settings',
 
         // Security & Settings

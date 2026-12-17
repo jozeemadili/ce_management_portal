@@ -94,6 +94,12 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('my-souls', [\App\Http\Controllers\API\Church\MySoulsController::class, 'store'])->name('my-souls.store');
     Route::get('souls-map', [\App\Http\Controllers\API\Church\SoulsMapController::class, 'index'])->name('souls-map.index');
     Route::get('souls/{member}/photo', [\App\Http\Controllers\API\Church\SoulsMapController::class, 'photo'])->name('souls.photo');
+
+    // Communication
+    Route::get('communication/general-sms', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'index'])->name('general-sms.index');
+    Route::get('communication/general-sms/count', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'count'])->name('general-sms.count');
+    Route::post('communication/general-sms', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'store'])->name('general-sms.store');
+    Route::get('communication/sms-reminders', [\App\Http\Controllers\API\Communication\SmsRemindersController::class, 'index'])->name('sms-reminders.index');
     
     //Security
     // Route::get('church/management', [ChurchManagementController::class, 'get'])->name('church-management');

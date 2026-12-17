@@ -24,10 +24,18 @@
                     <li class="back-btn">
                         <div class="mobile-back text-end"><span>Back</span><i class="fa fa-angle-right ps-2" aria-hidden="true"></i></div>
                     </li>
+                    @php
+                        // A main menu opens / highlights when the current page belongs to
+                        // one of its sub-menus (config/menu_access.php 'routes').
+                        $menuAccess = app(\App\Services\MenuAccess::class);
+                        $pageKeys = $menuAccess->keysForRoute(\Illuminate\Support\Facades\Route::currentRouteName()) ?? [];
+                        $pageMenu = $pageKeys ? $menuAccess->parentOf($pageKeys[0]) : null;
+                        if (request()->routeIs('home', 'dashboard')) { $pageMenu = 'summary'; }
+                    @endphp
                     @menuVisible('summary')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{ request()->is('v1/dashboard', 'v1/summary') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/dashboard', 'v1/summary') ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ $pageMenu === 'summary' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="bar-chart"></i><span>Summary</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'summary' ? 'block' : '' }};">
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
                             @endmenuVisible
@@ -37,63 +45,34 @@
 
                     @menuVisible('souls')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{ request()->is('v1/my-souls', 'v1/new-invitees*', 'v1/souls-map') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="heart"></i><span>Souls</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/my-souls', 'v1/new-invitees*', 'v1/souls-map') ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ $pageMenu === 'souls' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="heart"></i><span>Evangelism</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'souls' ? 'block' : '' }};">
+                            @menuVisible('church_setup.souls_dashboard')
+                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Dashboard</a></li>
+                            @endmenuVisible
                             @menuVisible('summary.my_souls')
                             <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
-                            <li><a href="{{route('my-souls.index', ['record' => 1])}}"> - Record Souls Won</a></li>
                             @endmenuVisible
-                            @menuVisible('church_setup.souls_dashboard')
-                            <li><a href="{{route('invitees.dashboard')}}" class="{{routeActive('invitees.dashboard')}}"> - Souls Dashboard</a></li>
+                            @menuVisible('summary.my_souls')
+                            <li><a href="{{route('my-souls.index', ['record' => 1])}}"> - Record Souls Won</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.souls_map')
                             <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.invitees')
-                            <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - Follow-up (New Invitees)</a></li>
+                            <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - Tracking (Follow-up)</a></li>
+                            @endmenuVisible
+                            @menuVisible('programs.new_souls')
+                            <li><a href="{{route('new-souls.index')}}" class="{{routeActive('new-souls.index')}}"> - New Souls</a></li>
                             @endmenuVisible
                         </ul>
                     </li>
                     @endmenuVisible
 
-                    @menuVisible('church_setup')
-                    <li class="dropdown">
-                        <a class="nav-link menu-title {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/cell*', 'v1/department*') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="settings"></i><span>Church Setup</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/churches*', 'v1/member*', 'v1/members*', 'v1/member-titles*', 'v1/duplicate-members*', 'v1/cell*', 'v1/department*') ? 'block' : '' }};">
-                            @menuVisible('church_setup.churches')
-                            <li><a href="{{route('churches-management')}}" class="{{routeActive('churches-management')}}"> - Churches</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.churches_tree')
-                            <li><a href="{{route('churches.tree')}}" class="{{routeActive('churches.tree')}}"> - Churches tree</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.members')
-                            <li><a href="{{route('member.management')}}" class="{{routeActive('member.management')}}"> - Churches Member</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.member_titles')
-                            <li><a href="{{route('member-titles.index')}}" class="{{routeActive('member-titles.index')}}"> - Member Titles</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.duplicates')
-                            <li><a href="{{route('duplicates.index')}}" class="{{routeActive('duplicates.index')}}"> - Duplicate Members</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.cells')
-                            <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell Management</a></li>
-                            @endmenuVisible
-                            @menuVisible('church_setup.departments')
-                            <li><a href="{{route('department.management')}}" class="{{routeActive('department.management')}}"> - Department Management</a></li>
-                            @endmenuVisible
-
-
-                            
-                            {{-- <li><a href="{{route('church-hierarchy')}}" class="{{routeActive('church-hierarchy')}}"> - Church Hierarchy</a></li>
-                            <li><a href="{{route('cells-management')}}" class="{{routeActive('cells-management')}}"> - Cells</a></li> --}}
-                        </ul>
-                    </li>
-                    @endmenuVisible   
-
                     @menuVisible('pledges')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/pledges/*')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="gift"></i><span>Pledges</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/pledges/*')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ $pageMenu === 'pledges' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="gift"></i><span>Partnership</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'pledges' ? 'block' : '' }};">
                             @menuVisible('pledges.dashboard')
                             <li><a href="{{route('pledges.dashboard')}}" class="{{routeActive('pledges.dashboard')}}"> - Dashboard</a></li>
                             @endmenuVisible
@@ -115,8 +94,34 @@
                             @menuVisible('pledges.reports')
                             <li><a href="{{route('pledge-reports.index')}}" class="{{routeActive('pledge-reports.index')}}"> - Reports</a></li>
                             @endmenuVisible
-                            @menuVisible('pledges.settings')
-                            <li><a href="{{route('pledge-settings.index')}}" class="{{routeActive('pledge-settings.index')}}"> - Settings</a></li>
+                        </ul>
+                    </li>
+                    @endmenuVisible
+
+                    @menuVisible('church_setup')
+                    <li class="dropdown">
+                        <a class="nav-link menu-title {{ $pageMenu === 'church_setup' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="home"></i><span>Administration</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'church_setup' ? 'block' : '' }};">
+                            @menuVisible('church_setup.churches')
+                            <li><a href="{{route('churches-management')}}" class="{{routeActive('churches-management')}}"> - Churches</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.churches_tree')
+                            <li><a href="{{route('churches.tree')}}" class="{{routeActive('churches.tree')}}"> - Churches Tree</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.members')
+                            <li><a href="{{route('member.management')}}" class="{{routeActive('member.management')}}"> - Membership</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.member_titles')
+                            <li><a href="{{route('member-titles.index')}}" class="{{routeActive('member-titles.index')}}"> - Member Titles</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.duplicates')
+                            <li><a href="{{route('duplicates.index')}}" class="{{routeActive('duplicates.index')}}"> - Duplicate Members</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.cells')
+                            <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell System</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.departments')
+                            <li><a href="{{route('department.management')}}" class="{{routeActive('department.management')}}"> - Departments</a></li>
                             @endmenuVisible
                         </ul>
                     </li>
@@ -124,59 +129,71 @@
 
                     @menuVisible('services')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{ request()->is('v1/services*') ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="sun"></i><span>Church Services</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ request()->is('v1/services*') ? 'block' : '' }};">
-                            @menuVisible('services.services')
-                            <li><a href="{{route('services.index')}}" class="{{routeActive('services.index')}}"> - Services</a></li>
-                            @endmenuVisible
-                            @menuVisible('services.checkin')
-                            <li><a href="{{route('services.checkin')}}" class="{{routeActive('services.checkin')}}"> - Service Check-in</a></li>
-                            @endmenuVisible
+                        <a class="nav-link menu-title {{ $pageMenu === 'services' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="sun"></i><span>Church Attendance</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'services' ? 'block' : '' }};">
                             @menuVisible('services.dashboard')
                             <li><a href="{{route('services.dashboard')}}" class="{{routeActive('services.dashboard')}}"> - Services Dashboard</a></li>
+                            @endmenuVisible
+                            @menuVisible('services.checkin')
+                            <li><a href="{{route('services.checkin')}}" class="{{routeActive('services.checkin')}}"> - Check-in</a></li>
+                            @endmenuVisible
+                            @menuVisible('services.services')
+                            <li><a href="{{route('services.index')}}" class="{{routeActive('services.index')}}"> - Services</a></li>
                             @endmenuVisible
                             @menuVisible('services.times')
                             <li><a href="{{route('services.times')}}" class="{{routeActive('services.times')}}"> - Service Times</a></li>
                             @endmenuVisible
-                            @if(Auth::user()->member)
                             @menuVisible('services.my_qr')
+                            @if(Auth::user()->member)
                             <li><a href="{{route('services.my-qr')}}" class="{{routeActive('services.my-qr')}}"> - My Check-in QR</a></li>
-                            @endmenuVisible
                             @endif
+                            @endmenuVisible
                         </ul>
                     </li>
                     @endmenuVisible
+
                     @menuVisible('programs')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/programs*') || request()->is('v1/new-souls*') || request()->is('v1/program-reports*') || request()->is('v1/programs-dashboard') || request()->is('v1/programs-settings') || request()->is('v1/program-payments*')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="calendar"></i><span>Programs & Attendance</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/programs*') || request()->is('v1/new-souls*') || request()->is('v1/program-reports*') || request()->is('v1/programs-dashboard') || request()->is('v1/programs-settings') || request()->is('v1/programs-sms-templates')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ $pageMenu === 'programs' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="calendar"></i><span>Programs</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'programs' ? 'block' : '' }};">
                             @menuVisible('programs.dashboard')
                             <li><a href="{{route('programs.dashboard')}}" class="{{routeActive('programs.dashboard')}}"> - Dashboard</a></li>
                             @endmenuVisible
                             @menuVisible('programs.programs')
                             <li><a href="{{route('programs.index')}}" class="{{routeActive('programs.index')}}"> - Programs</a></li>
                             @endmenuVisible
-                            @menuVisible('programs.attendance')
-                            <li><a href="{{route('program-reports.attendance')}}" class="{{routeActive('program-reports.attendance')}}"> - Attendance</a></li>
+                            @menuVisible('programs.registrations')
+                            <li><a href="{{route('program-reports.registrations')}}" class="{{routeActive('program-reports.registrations')}}"> - Registrations</a></li>
                             @endmenuVisible
                             @menuVisible('programs.my_registrations')
                             <li><a href="{{route('my-programs.browse')}}" class="{{routeActive('my-programs.browse')}}"> - My Registrations</a></li>
                             @endmenuVisible
-                            @menuVisible('programs.new_souls')
-                            <li><a href="{{route('new-souls.index')}}" class="{{routeActive('new-souls.index')}}"> - New Souls</a></li>
-                            @endmenuVisible
                             @menuVisible('programs.payments')
                             @php $pendingProgramPayments = \App\Models\ProgramPayment::pending()->count(); @endphp
-                            <li><a href="{{route('program-payments.index')}}" class="{{routeActive('program-payments.index')}}"> - Payments to Confirm @if($pendingProgramPayments)<span class="badge bg-warning text-dark ms-1">{{ $pendingProgramPayments }}</span>@endif</a></li>
+                            <li><a href="{{route('program-payments.index')}}" class="{{routeActive('program-payments.index')}}"> - Payments @if($pendingProgramPayments)<span class="badge bg-warning text-dark ms-1">{{ $pendingProgramPayments }}</span>@endif</a></li>
                             @endmenuVisible
                             @menuVisible('programs.reports')
                             <li><a href="{{route('program-reports.index')}}" class="{{routeActive('program-reports.index')}}"> - Reports</a></li>
                             @endmenuVisible
+                            @menuVisible('programs.attendance')
+                            <li><a href="{{route('program-reports.attendance')}}" class="{{routeActive('program-reports.attendance')}}"> - Attendance</a></li>
+                            @endmenuVisible
+                        </ul>
+                    </li>
+                    @endmenuVisible
+
+                    @menuVisible('communication')
+                    <li class="dropdown">
+                        <a class="nav-link menu-title {{ $pageMenu === 'communication' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="message-square"></i><span>Communication</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'communication' ? 'block' : '' }};">
                             @menuVisible('programs.sms')
                             <li><a href="{{route('program-sms.index')}}" class="{{routeActive('program-sms.index')}}"> - SMS Templates</a></li>
                             @endmenuVisible
-                            @menuVisible('programs.settings')
-                            <li><a href="{{route('program-settings.index')}}" class="{{routeActive('program-settings.index')}}"> - Settings</a></li>
+                            @menuVisible('communication.reminders')
+                            <li><a href="{{route('sms-reminders.index')}}" class="{{routeActive('sms-reminders.index')}}"> - SMS Reminders</a></li>
+                            @endmenuVisible
+                            @menuVisible('communication.general_sms')
+                            <li><a href="{{route('general-sms.index')}}" class="{{routeActive('general-sms.index')}}"> - General SMS</a></li>
                             @endmenuVisible
                         </ul>
                     </li>
@@ -184,8 +201,8 @@
 
                     @menuVisible('security')
                     <li class="dropdown">
-                        <a class="nav-link menu-title {{(request()->is('v1/security/*')) ? 'active' : ''}}" href="javascript:void(0)"><i data-feather="settings"></i><span>Security & Settings</span></a>
-                        <ul class="nav-submenu menu-content" style="display: {{ (request()->is('v1/security/*')) ? 'block' : '' }};">
+                        <a class="nav-link menu-title {{ $pageMenu === 'security' ? 'active' : '' }}" href="javascript:void(0)"><i data-feather="settings"></i><span>Security & Settings</span></a>
+                        <ul class="nav-submenu menu-content" style="display: {{ $pageMenu === 'security' ? 'block' : '' }};">
                             @menuVisible('security.profile')
                             <li><a href="{{route('security-user-profile')}}" class="{{routeActive('security-user-profile')}}"> - Your Profile</a></li>
                             @endmenuVisible
@@ -195,9 +212,15 @@
                             @menuVisible('security.access_control')
                             <li><a href="{{route('access-control.index')}}" class="{{routeActive('access-control.index')}}"> - Access Control</a></li>
                             @endmenuVisible
+                            @menuVisible('pledges.settings')
+                            <li><a href="{{route('pledge-settings.index')}}" class="{{routeActive('pledge-settings.index')}}"> - Partnership Settings</a></li>
+                            @endmenuVisible
+                            @menuVisible('programs.settings')
+                            <li><a href="{{route('program-settings.index')}}" class="{{routeActive('program-settings.index')}}"> - Programs Settings</a></li>
+                            @endmenuVisible
                         </ul>
                     </li>
-                    @endmenuVisible   
+                    @endmenuVisible
                 </ul>
             </div>
             <div class="right-arrow" id="right-arrow"><i data-feather="arrow-right"></i></div>

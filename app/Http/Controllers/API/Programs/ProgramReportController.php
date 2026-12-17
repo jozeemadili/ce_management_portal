@@ -69,6 +69,19 @@ class ProgramReportController extends Controller
             $query->where('program_id', $request->program_id);
         }
 
+        // Name, phone or registration reference.
+        if ($request->filled('q')) {
+            $term = trim($request->q);
+            $lower = '%' . mb_strtolower($term) . '%';
+            $query->where(function ($q) use ($term, $lower) {
+                $q->where('registration_reference', 'like', "%{$term}%")
+                    ->orWhereHas('member', fn ($m) => $m->where(function ($m) use ($term, $lower) {
+                        $m->where('phone', 'like', "%{$term}%")
+                            ->orWhereRaw("LOWER(CONCAT(COALESCE(first_name,''), ' ', COALESCE(last_name,''))) LIKE ?", [$lower]);
+                    }));
+            });
+        }
+
         if ($request->filled('status')) {
             $query->where('registration_status', $request->status);
         }

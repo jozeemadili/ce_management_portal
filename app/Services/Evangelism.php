@@ -50,7 +50,8 @@ class Evangelism
                     $who = trim($existing->first_name . ' ' . $existing->last_name);
                     $skipped[] = $existing->member_type === 'member'
                         ? "{$name}: {$normalised} is already a member ({$who}, " . optional($existing->church)->name . ').'
-                        : "{$name}: {$normalised} is already recorded ({$who}" . ($existing->invitedByMember ? ', won by ' . trim($existing->invitedByMember->first_name . ' ' . $existing->invitedByMember->last_name) : '') . ').';
+                        : "{$name}: {$normalised} is already recorded ({$who}" . ($existing->invitedByMember ? ', won by ' . trim($existing->invitedByMember->first_name . ' ' . $existing->invitedByMember->last_name) : '') . ')'
+                            . ($existing->removed_at ? ' They were removed from follow-up: restore them under Follow-up > Removed souls.' : '.');
                     continue;
                 }
 

@@ -295,6 +295,14 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('new-invitees/{invitee}/update', [InviteeController::class, 'update'])->name('invitees.update');
     Route::post('new-invitees/{invitee}/assign', [InviteeController::class, 'assign'])->name('invitees.assign');
     Route::post('new-invitees/{invitee}/make-member', [InviteeController::class, 'makeMember'])->name('invitees.make-member');
+    Route::get('prayer-room', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'index'])->name('prayer-room.index');
+    Route::get('prayer-room/candidates', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'candidates'])->name('prayer-room.candidates');
+    Route::post('prayer-room', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'store'])->name('prayer-room.store');
+    Route::post('prayer-room/{prayer}/prayed', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'prayed'])->name('prayer-room.prayed');
+    Route::post('prayer-room/{prayer}/status', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'status'])->name('prayer-room.status');
+    Route::get('new-invitees-removed', [InviteeController::class, 'removed'])->name('invitees.removed');
+    Route::post('new-invitees/{invitee}/remove', [InviteeController::class, 'remove'])->name('invitees.remove');
+    Route::post('new-invitees/{invitee}/restore', [InviteeController::class, 'restore'])->name('invitees.restore');
 
     //Programs & Attendance - SMS templates + reminder
     Route::get('programs-sms-templates', [ProgramSmsTemplateController::class, 'index'])->name('program-sms.index');

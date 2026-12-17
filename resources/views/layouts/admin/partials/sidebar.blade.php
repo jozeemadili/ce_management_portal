@@ -56,6 +56,9 @@
                             @menuVisible('church_setup.souls_map')
                             <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
                             @endmenuVisible
+                            @menuVisible('church_setup.prayer_room')
+                            <li><a href="{{route('prayer-room.index')}}" class="{{routeActive('prayer-room.index')}}"> - Prayer Room</a></li>
+                            @endmenuVisible
                             @menuVisible(['church_setup.invitees', 'programs.new_souls'])
                             <li><a href="{{ $menuAccess->can(auth()->user(), 'church_setup.invitees') ? route('invitees.index') : route('new-souls.index') }}" class="{{ request()->routeIs('invitees.index', 'new-souls.index') ? 'active' : '' }}"> - Follow-up</a></li>
                             @endmenuVisible

@@ -132,6 +132,19 @@ class InviteeController extends Controller
         return response()->json(['message' => $this->invitees->makeMember($invitee, Auth::id())]);
     }
 
+    /** POST invitees/{id}/remove {reason}: off follow-up, kept under Removed souls. */
+    public function remove(Request $request, Member $invitee)
+    {
+        $this->authorizeProgram('NEW_SOULS_EDIT');
+        $this->assertMine($invitee);
+        abort_unless($invitee->member_type === 'new_soul' && !$invitee->removed_at, 422, 'This person is not on follow-up.');
+        $data = $request->validate(['reason' => 'required|string|max:255']);
+        $invitee->update(['removed_at' => now(), 'removed_reason' => trim($data['reason']), 'removed_by' => Auth::id()]);
+        \App\Models\ProgramAuditLog::record('soul.removed', $invitee, null, ['reason' => $data['reason']]);
+
+        return response()->json(['message' => trim($invitee->first_name . ' ' . $invitee->last_name) . ' was removed from follow-up (kept under Removed souls).']);
+    }
+
     private function payload(Member $m, bool $full = false): array
     {
         $done = $m->foundationClasses;

@@ -132,6 +132,56 @@ class InviteeController extends Controller
         return back()->with('success', $this->invitees->makeMember($invitee, Auth::id()));
     }
 
+    /** Take a soul off follow-up. They are kept under Removed souls and can be restored. */
+    public function remove(Request $request, Member $invitee)
+    {
+        $this->authorizeProgram('NEW_SOULS_EDIT');
+        $this->assertMine($invitee);
+        abort_unless($invitee->member_type === 'new_soul' && !$invitee->removed_at, 422, 'This person is not on follow-up.');
+        $data = $request->validate(['reason' => 'required|string|max:255'], ['reason.required' => 'Say why they are removed.']);
+
+        $invitee->update(['removed_at' => now(), 'removed_reason' => trim($data['reason']), 'removed_by' => Auth::id()]);
+        ProgramAuditLog::record('soul.removed', $invitee, null, ['reason' => $data['reason']]);
+
+        return back()->with('success', trim($invitee->first_name . ' ' . $invitee->last_name) . ' was removed from follow-up. You can restore them under Removed souls.');
+    }
+
+    /** Follow-up > Removed souls. */
+    public function removed(Request $request)
+    {
+        $this->authorizeProgram('NEW_SOULS_VIEW');
+        $churches = $this->visibleChurches();
+
+        $souls = Member::where('member_type', 'new_soul')->whereNotNull('removed_at')
+            ->whereIn('church_id', $churches->pluck('id'))
+            ->with(['church:id,name', 'invitedByMember:id,first_name,last_name'])
+            ->when($request->filled('church'), fn ($q) => $q->where('church_id', (int) $request->church))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $like = '%' . mb_strtolower($request->q) . '%';
+                $q->where(fn ($w) => $w->whereRaw('LOWER(first_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(last_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(removed_reason) LIKE ?', [$like])
+                    ->orWhere('phone', 'like', $like));
+            })
+            ->orderByDesc('removed_at')->paginate(25)->withQueryString();
+        $removers = \App\Models\User::whereIn('id', $souls->pluck('removed_by')->filter())->get(['id', 'first_name', 'last_name'])->keyBy('id');
+
+        return view('portal.churches.invitees.removed', compact('souls', 'churches', 'removers'));
+    }
+
+    public function restore(Member $invitee)
+    {
+        $this->authorizeProgram('NEW_SOULS_EDIT');
+        $this->assertMine($invitee);
+        abort_unless($invitee->removed_at, 422, 'This soul is already on follow-up.');
+
+        $old = ['reason' => $invitee->removed_reason];
+        $invitee->update(['removed_at' => null, 'removed_reason' => null, 'removed_by' => null]);
+        ProgramAuditLog::record('soul.restored', $invitee, $old, null);
+
+        return back()->with('success', trim($invitee->first_name . ' ' . $invitee->last_name) . ' is back on follow-up.');
+    }
+
     /** Only invitees now at one of the user's churches (or who came to a service of theirs). */
     private function assertMine(Member $invitee): void
     {

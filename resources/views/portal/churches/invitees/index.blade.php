@@ -41,6 +41,13 @@
     <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
 @endif
 
+<div class="d-flex justify-content-end gap-2 mb-2">
+    @menuVisible('church_setup.prayer_room')
+    <a href="{{ route('prayer-room.index') }}" class="btn btn-sm btn-outline-primary"><i class="icofont icofont-prayer"></i> Prayer Room</a>
+    @endmenuVisible
+    <a href="{{ route('invitees.removed') }}" class="btn btn-sm btn-outline-secondary"><i class="icofont icofont-archive"></i> Removed souls</a>
+</div>
+
 <div class="row">
     @foreach([['New invitees', $stats['total'], 'bg-3', 'icofont-heart-alt'], ['Not assigned yet', $stats['unassigned'], 'bg-4', 'icofont-warning'], ['Did foundation classes', $stats['foundation'], 'bg-1', 'icofont-graduate-alt'], ['Baptized', $stats['baptized'], 'bg-6', 'icofont-water-drop']] as [$label, $value, $bg, $icon])
         <div class="col-6 col-xl-3 mb-3">
@@ -123,6 +130,8 @@
                     <form method="POST" action="{{ route('invitees.make-member', $invitee->id) }}" onsubmit="return confirm('Make {{ addslashes($invitee->first_name) }} a member of {{ addslashes(optional($invitee->church)->name) }}?')">
                         @csrf <button class="btn btn-sm btn-success">Make member</button>
                     </form>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#invPray" data-id="{{ $invitee->id }}" data-name="{{ trim($invitee->first_name . ' ' . $invitee->last_name) }}" title="Put in the Prayer Room">Pray</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#invRemove" data-action="{{ route('invitees.remove', $invitee->id) }}" data-name="{{ trim($invitee->first_name . ' ' . $invitee->last_name) }}" title="Remove from follow-up (kept under Removed souls)">Remove</button>
                 </div>
             </td>
         </tr>
@@ -221,11 +230,57 @@
 </div>
 @endforeach
 
+<div class="modal fade" id="invPray" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ route('prayer-room.store') }}">
+            @csrf
+            <input type="hidden" name="member_id" id="invPrayId">
+            <div class="modal-header"><h5 class="modal-title">Prayer Room: <span id="invPrayName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label">What should intercessors pray for?</label>
+                <textarea name="need" class="form-control" rows="4" maxlength="1000" required placeholder="e.g. Healing; salvation of the family; to come to church"></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Put in the Prayer Room</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="invRemove" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" id="invRemoveForm">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Remove <span id="invRemoveName"></span> from follow-up</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted">They are not deleted: they move to <em>Removed souls</em>, are left out of follow-up and souls counts, and can be restored any time.</p>
+                <label class="form-label">Reason</label>
+                <select class="form-select mb-2" onchange="if (this.value) this.form.reason.value = this.value">
+                    <option value="">Choose or type below...</option>
+                    <option>Wrong or duplicate entry</option>
+                    <option>Cannot be reached (phone off / wrong number)</option>
+                    <option>Moved away</option>
+                    <option>Attends another church</option>
+                    <option>Not interested</option>
+                </select>
+                <input name="reason" class="form-control" maxlength="255" required placeholder="Reason">
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Remove from follow-up</button></div>
+        </form>
+    </div>
+</div>
+
 </div>
 @endsection
 
 @push('scripts')
 <script>
+document.getElementById('invPray').addEventListener('show.bs.modal', function (e) {
+    document.getElementById('invPrayId').value = e.relatedTarget.dataset.id;
+    document.getElementById('invPrayName').textContent = e.relatedTarget.dataset.name;
+});
+document.getElementById('invRemove').addEventListener('show.bs.modal', function (e) {
+    document.getElementById('invRemoveForm').action = e.relatedTarget.dataset.action;
+    document.getElementById('invRemoveName').textContent = e.relatedTarget.dataset.name;
+});
 // Ticking a class fills today's date; picking a date ticks the class.
 document.querySelectorAll('.fc-item').forEach(function (item) {
     var tick = item.querySelector('.fc-tick'), date = item.querySelector('.fc-date');

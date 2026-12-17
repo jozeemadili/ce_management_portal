@@ -36,6 +36,7 @@ class SoulStats
             // A person's own souls: the ones they brought / invited.
             ->when($winnerId, fn ($q) => $q->where('invited_by_member_id', $winnerId))
             ->where('is_training', false)
+            ->whereNull('removed_at') // removed from follow-up: not counted
             ->where(fn ($q) => $q->whereNotNull('first_visit_date')->orWhereNotNull('won_on')->orWhere('member_type', 'new_soul'))
             ->when(!is_null($churchIds), fn ($q) => $q->whereIn('church_id', collect($churchIds)->all()))
             ->when($from, fn ($q) => $q->whereRaw(self::FIRST_SEEN . ' >= ?', [$from]))

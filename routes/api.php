@@ -57,6 +57,13 @@ Route::prefix('v1')->group(function () {
         Route::get('invitees/{invitee}', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'show'])->name('invitees.show');
         Route::post('invitees/{invitee}/follow-up', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'update'])->name('invitees.update');
         Route::post('invitees/{invitee}/make-member', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'makeMember'])->name('invitees.make-member');
+        Route::post('invitees/{invitee}/remove', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'remove'])->name('invitees.remove');
+
+        // Prayer Room (intercession).
+        Route::get('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'index'])->name('prayer-room.index');
+        Route::post('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'store'])->name('prayer-room.store');
+        Route::post('prayer-room/{prayer}/prayed', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'prayed'])->name('prayer-room.prayed');
+        Route::post('prayer-room/{prayer}/status', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'status'])->name('prayer-room.status');
 
         // Souls won / saved / pending: my own, and church-wide (pastors).
         Route::get('souls/mine', [\App\Http\Controllers\API\Mobile\SoulsController::class, 'mine'])->name('souls.mine');

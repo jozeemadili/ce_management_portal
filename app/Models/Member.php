@@ -49,6 +49,7 @@ class Member extends Model
 		'date_of_birth' => 'date',
 		'first_visit_date' => 'date',
 		'won_on' => 'date',
+		'removed_at' => 'datetime',
 		'won_lat' => 'float',
 		'won_lng' => 'float',
 		'first_visit_program_id' => 'int',
@@ -74,6 +75,9 @@ class Member extends Model
 		'marriage_dates',
 		'member_type',
 		'follow_up_status',
+		'removed_at',
+		'removed_reason',
+		'removed_by',
 		'gender',
 		'date_of_birth',
 		'notes',
@@ -187,7 +191,13 @@ class Member extends Model
 	public function scopeNewSouls($query)
 	{
 		// Training new souls (from a training service) are practice data.
-		return $query->where('member_type', 'new_soul')->where('is_training', false);
+		// Souls removed from follow-up are kept apart (Removed souls).
+		return $query->where('member_type', 'new_soul')->where('is_training', false)->whereNull('removed_at');
+	}
+
+	public function prayerRequests()
+	{
+		return $this->hasMany(PrayerRequest::class);
 	}
 
 	/**

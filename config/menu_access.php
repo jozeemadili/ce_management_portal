@@ -68,8 +68,8 @@ return [
                 'church_setup.souls_dashboard' => 'Dashboard',
                 'summary.my_souls' => 'My Souls & Record Souls Won',
                 'church_setup.souls_map' => 'Souls Map',
-                'church_setup.invitees' => 'Tracking (Follow-up)',
-                'programs.new_souls' => 'New Souls',
+                'church_setup.invitees' => 'Follow-up of souls',
+                'programs.new_souls' => 'Follow-up by service / program',
             ],
         ],
         'pledges' => [
@@ -101,7 +101,7 @@ return [
             'children' => [
                 'services.dashboard' => 'Services Dashboard',
                 'services.checkin' => 'Check-in',
-                'services.services' => 'Services',
+                'services.services' => 'Services (list)',
                 'services.times' => 'Service Times',
                 'services.my_qr' => 'My Check-in QR',
                 'services.manage' => 'Manage services (quick setup, training, activate)',
@@ -116,7 +116,7 @@ return [
                 'programs.my_registrations' => 'My Registrations',
                 'programs.payments' => 'Payments',
                 'programs.reports' => 'Reports',
-                'programs.attendance' => 'Attendance',
+                'programs.attendance' => 'Attendance report',
             ],
         ],
         'communication' => [

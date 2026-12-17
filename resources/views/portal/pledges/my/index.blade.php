@@ -21,7 +21,7 @@
         </li>
     @endslot
 
-    <li class="breadcrumb-item">Pledges</li>
+    <li class="breadcrumb-item">Partnership</li>
     <li class="breadcrumb-item active">My Pledges</li>
 @endcomponent
 

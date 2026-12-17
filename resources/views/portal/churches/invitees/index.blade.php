@@ -1,6 +1,6 @@
 @extends('layouts.admin.master')
 
-@section('title', 'New Invitees')
+@section('title', 'Follow-up')
 
 @push('css')
 @include('portal.programs.partials.styles')
@@ -19,13 +19,18 @@
 
 @component('components.breadcrumb')
     @slot('breadcrumb_title')
-        <h3>New Invitees</h3>
+        <h3>Follow-up</h3>
     @endslot
-    <li class="breadcrumb-item">Church Setup</li>
-    <li class="breadcrumb-item active">New Invitees</li>
+    <li class="breadcrumb-item">Evangelism</li>
+    <li class="breadcrumb-item active">Follow-up</li>
 @endcomponent
 
 <div class="container-fluid">
+
+@include('portal.partials.page-tabs', ['tabs' => [
+    ['church_setup.invitees', 'invitees.index', 'Follow-up of souls'],
+    ['programs.new_souls', 'new-souls.index', 'By service / program'],
+]])
 
 @if ($errors->any())
     @foreach ($errors->all() as $error)

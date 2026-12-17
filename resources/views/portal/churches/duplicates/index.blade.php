@@ -18,7 +18,7 @@
     @slot('breadcrumb_title')
         <h3>Duplicate Members</h3>
     @endslot
-    <li class="breadcrumb-item">Church Setup</li>
+    <li class="breadcrumb-item">Administration</li>
     <li class="breadcrumb-item active">Duplicate Members</li>
 @endcomponent
 

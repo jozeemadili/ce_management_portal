@@ -29,7 +29,7 @@
         </li>
     @endslot
     @if($churchView)
-        <li class="breadcrumb-item">Church Setup</li>
+        <li class="breadcrumb-item">Administration</li>
         <li class="breadcrumb-item active">Souls Dashboard</li>
     @else
         <li class="breadcrumb-item"><a href="{{ route('new-souls.index') }}">New Souls</a></li>

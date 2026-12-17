@@ -53,17 +53,11 @@
                             @menuVisible('summary.my_souls')
                             <li><a href="{{route('my-souls.index')}}" class="{{routeActive('my-souls.index')}}"> - My Souls</a></li>
                             @endmenuVisible
-                            @menuVisible('summary.my_souls')
-                            <li><a href="{{route('my-souls.index', ['record' => 1])}}"> - Record Souls Won</a></li>
-                            @endmenuVisible
                             @menuVisible('church_setup.souls_map')
                             <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
                             @endmenuVisible
-                            @menuVisible('church_setup.invitees')
-                            <li><a href="{{route('invitees.index')}}" class="{{routeActive('invitees.index')}}"> - Tracking (Follow-up)</a></li>
-                            @endmenuVisible
-                            @menuVisible('programs.new_souls')
-                            <li><a href="{{route('new-souls.index')}}" class="{{routeActive('new-souls.index')}}"> - New Souls</a></li>
+                            @menuVisible(['church_setup.invitees', 'programs.new_souls'])
+                            <li><a href="{{ $menuAccess->can(auth()->user(), 'church_setup.invitees') ? route('invitees.index') : route('new-souls.index') }}" class="{{ request()->routeIs('invitees.index', 'new-souls.index') ? 'active' : '' }}"> - Follow-up</a></li>
                             @endmenuVisible
                         </ul>
                     </li>
@@ -137,11 +131,8 @@
                             @menuVisible('services.checkin')
                             <li><a href="{{route('services.checkin')}}" class="{{routeActive('services.checkin')}}"> - Check-in</a></li>
                             @endmenuVisible
-                            @menuVisible('services.services')
-                            <li><a href="{{route('services.index')}}" class="{{routeActive('services.index')}}"> - Services</a></li>
-                            @endmenuVisible
-                            @menuVisible('services.times')
-                            <li><a href="{{route('services.times')}}" class="{{routeActive('services.times')}}"> - Service Times</a></li>
+                            @menuVisible(['services.services', 'services.times'])
+                            <li><a href="{{ $menuAccess->can(auth()->user(), 'services.services') ? route('services.index') : route('services.times') }}" class="{{ request()->routeIs('services.index', 'services.times') ? 'active' : '' }}"> - Services &amp; Times</a></li>
                             @endmenuVisible
                             @menuVisible('services.my_qr')
                             @if(Auth::user()->member)
@@ -175,9 +166,10 @@
                             @menuVisible('programs.reports')
                             <li><a href="{{route('program-reports.index')}}" class="{{routeActive('program-reports.index')}}"> - Reports</a></li>
                             @endmenuVisible
-                            @menuVisible('programs.attendance')
+                            {{-- Attendance is inside Reports; its own link only for people without Reports. --}}
+                            @if($menuAccess->can(auth()->user(), 'programs.attendance') && !$menuAccess->can(auth()->user(), 'programs.reports'))
                             <li><a href="{{route('program-reports.attendance')}}" class="{{routeActive('program-reports.attendance')}}"> - Attendance</a></li>
-                            @endmenuVisible
+                            @endif
                         </ul>
                     </li>
                     @endmenuVisible

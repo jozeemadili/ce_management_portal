@@ -22,7 +22,7 @@
     @slot('breadcrumb_action_buttons')
         <li><a class="btn btn-outline-primary" href="{{ route('services.dashboard', ['church' => $occurrence->church_id]) }}"><i class="icofont icofont-chart-bar-graph"></i> Dashboard</a></li>
     @endslot
-    <li class="breadcrumb-item">Church Services</li>
+    <li class="breadcrumb-item">Church Attendance</li>
     <li class="breadcrumb-item active">Service Report</li>
 @endcomponent
 

@@ -32,7 +32,7 @@
             </button>
         </li>
     @endslot
-    <li class="breadcrumb-item">Programs & Attendance</li>
+    <li class="breadcrumb-item">Programs</li>
     <li class="breadcrumb-item active">SMS Templates</li>
 @endcomponent
 

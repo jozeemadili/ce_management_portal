@@ -26,11 +26,16 @@
             </a>
         </li>
     @endslot
-    <li class="breadcrumb-item">Church Services</li>
+    <li class="breadcrumb-item">Church Attendance</li>
     <li class="breadcrumb-item active">Service Times</li>
 @endcomponent
 
 <div class="container-fluid">
+
+@include('portal.partials.page-tabs', ['tabs' => [
+    ['services.services', 'services.index', 'Services'],
+    ['services.times', 'services.times', 'Service Times'],
+]])
 
 @if ($errors->any())
     @foreach ($errors->all() as $error)

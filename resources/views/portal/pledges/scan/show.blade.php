@@ -12,7 +12,7 @@
     @slot('breadcrumb_title')
         <h3>{{ $pledge->pledge_reference }}</h3>
     @endslot
-    <li class="breadcrumb-item">Pledges</li>
+    <li class="breadcrumb-item">Partnership</li>
     <li class="breadcrumb-item active">Scanned Pledge</li>
 @endcomponent
 

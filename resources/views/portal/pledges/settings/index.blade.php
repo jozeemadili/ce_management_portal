@@ -12,7 +12,7 @@
     @slot('breadcrumb_title')
         <h3>Pledges Settings</h3>
     @endslot
-    <li class="breadcrumb-item">Pledges</li>
+    <li class="breadcrumb-item">Partnership</li>
     <li class="breadcrumb-item active">Settings</li>
 @endcomponent
 

@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // @menuVisible('pledges.campaigns') ... @endmenuVisible - shows a
         // sidebar menu only to users given it (Security & Settings > Access Control).
-        \Illuminate\Support\Facades\Blade::if('menuVisible', fn (string $key) => app(\App\Services\MenuAccess::class)->can(\Illuminate\Support\Facades\Auth::user(), $key));
+        \Illuminate\Support\Facades\Blade::if('menuVisible', fn (string|array $key) => app(\App\Services\MenuAccess::class)->can(\Illuminate\Support\Facades\Auth::user(), $key));
 
         // $this->app->bind('GuzzleHttp\Client', function () {
         //     $config['curl'] = [

@@ -12,7 +12,7 @@
     @slot('breadcrumb_title')
         <h3>Programs & Attendance Settings</h3>
     @endslot
-    <li class="breadcrumb-item">Programs & Attendance</li>
+    <li class="breadcrumb-item">Programs</li>
     <li class="breadcrumb-item active">Settings</li>
 @endcomponent
 

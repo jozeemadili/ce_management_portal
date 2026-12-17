@@ -12,7 +12,7 @@
     @slot('breadcrumb_title')
         <h3>Member Titles</h3>
     @endslot
-    <li class="breadcrumb-item">Church Setup</li>
+    <li class="breadcrumb-item">Administration</li>
     <li class="breadcrumb-item active">Member Titles</li>
 @endcomponent
 

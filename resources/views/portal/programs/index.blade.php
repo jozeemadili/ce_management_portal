@@ -26,7 +26,7 @@
         </li>
     @endslot
 
-    <li class="breadcrumb-item">Programs &amp; Attendance</li>
+    <li class="breadcrumb-item">Programs</li>
     <li class="breadcrumb-item active">Programs</li>
 @endcomponent
 

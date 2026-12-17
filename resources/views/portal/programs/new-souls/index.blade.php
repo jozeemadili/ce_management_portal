@@ -1,6 +1,6 @@
 @extends('layouts.admin.master')
 
-@section('title', 'New Souls')
+@section('title', 'Follow-up by service / program')
 
 @push('css')
 @include('portal.programs.partials.styles')
@@ -10,7 +10,7 @@
 
 @component('components.breadcrumb')
     @slot('breadcrumb_title')
-        <h3>New Souls</h3>
+        <h3>Follow-up</h3>
     @endslot
     @slot('breadcrumb_action_buttons')
         <li>
@@ -19,10 +19,16 @@
             </a>
         </li>
     @endslot
-    <li class="breadcrumb-item active">New Souls</li>
+    <li class="breadcrumb-item">Evangelism</li>
+    <li class="breadcrumb-item active">Follow-up by service / program</li>
 @endcomponent
 
 <div class="container-fluid">
+
+@include('portal.partials.page-tabs', ['tabs' => [
+    ['church_setup.invitees', 'invitees.index', 'Follow-up of souls'],
+    ['programs.new_souls', 'new-souls.index', 'By service / program'],
+]])
 
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">

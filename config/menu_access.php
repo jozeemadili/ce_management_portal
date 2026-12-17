@@ -25,6 +25,7 @@ return [
     'always' => [
         'summary.home',
         'summary.my_souls',
+        'summary.my_cell_report',
         'security.profile',
         'pledges.my_pledges',
         'services.my_qr',
@@ -35,11 +36,19 @@ return [
     // The current pastor / head of a church gets these automatically, for
     // that church and every church under it (App\Services\ChurchScope).
     // A main menu key brings all its sub-menus.
+    // Not given to pastors automatically (church-wide settings); grant them
+    // explicitly under Access Control.
+    'heads_except' => [
+        'church_setup.ministry_years',
+    ],
+
     'heads' => [
         'church_setup',
         'church_setup.invitees',
         'church_setup.souls_dashboard',
         'church_setup.souls_map',
+        'church_setup.cell_reports',
+        'church_setup.prayer_room',
         'pledges.dashboard',
         'pledges.campaigns',
         'pledges.contributions',
@@ -58,6 +67,7 @@ return [
             'label' => 'Summary',
             'children' => [
                 'summary.home' => 'Summary',
+                'summary.my_cell_report' => 'My Cell Report (cell leaders)',
             ],
         ],
         // Main menu keys and sub-menu keys keep their old names (only labels
@@ -94,7 +104,9 @@ return [
                 'church_setup.member_titles' => 'Member Titles',
                 'church_setup.duplicates' => 'Duplicate Members',
                 'church_setup.cells' => 'Cell System',
+                'church_setup.cell_reports' => 'Cell Reports (who reported)',
                 'church_setup.departments' => 'Departments',
+                'church_setup.ministry_years' => 'Ministry Years',
             ],
         ],
         'services' => [
@@ -167,6 +179,10 @@ return [
         'invitees.restore' => 'church_setup.invitees',
         'prayer-room.store' => ['church_setup.invitees', 'church_setup.prayer_room'],
         'prayer-room.*' => 'church_setup.prayer_room',
+        'ministry-years.*' => 'church_setup.ministry_years',
+        'cell-reports.index' => 'church_setup.cell_reports',
+        'cell-reports.remind' => 'church_setup.cell_reports',
+        'cell-reports.*' => ['summary.my_cell_report', 'church_setup.cell_reports'],
         'invitees.dashboard' => 'church_setup.souls_dashboard',
         'souls-map.*' => ['church_setup.souls_map', 'church_setup.souls_dashboard'],
         'cell.management' => 'church_setup.cells',
@@ -252,6 +268,8 @@ return [
         'api.invitees.*' => 'church_setup.invitees',
         'api.prayer-room.store' => ['church_setup.invitees', 'church_setup.prayer_room'],
         'api.prayer-room.*' => 'church_setup.prayer_room',
+        'api.cell-reports.overview' => 'church_setup.cell_reports',
+        'api.cell-reports.*' => ['summary.my_cell_report', 'church_setup.cell_reports'],
         'api.souls.mine' => 'summary.my_souls',
         'api.souls.record' => 'summary.my_souls',
         'api.souls.dashboard' => ['church_setup.souls_dashboard', 'programs.new_souls'],

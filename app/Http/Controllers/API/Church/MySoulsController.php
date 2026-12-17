@@ -17,7 +17,7 @@ class MySoulsController extends Controller
     public function index(Request $request, SoulStats $stats)
     {
         $member = Auth::user()->member;
-        $period = $request->get('period', 'all');
+        $period = $request->get('period', SoulStats::DEFAULT_PERIOD);
         [$from, $to, $periodLabel] = SoulStats::period($period, $request->get('from'), $request->get('to'));
 
         if (!$member) {

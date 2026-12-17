@@ -59,6 +59,13 @@ Route::prefix('v1')->group(function () {
         Route::post('invitees/{invitee}/make-member', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'makeMember'])->name('invitees.make-member');
         Route::post('invitees/{invitee}/remove', [\App\Http\Controllers\API\Mobile\InviteeController::class, 'remove'])->name('invitees.remove');
 
+        // Cell reports.
+        Route::get('cell-reports/mine', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'mine'])->name('cell-reports.mine');
+        Route::get('cell-reports/overview', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'overview'])->name('cell-reports.overview');
+        Route::post('cell-reports', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'store'])->name('cell-reports.store');
+        Route::get('cell-reports/{report}', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'show'])->name('cell-reports.show');
+        Route::post('cell-reports/{report}', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'update'])->name('cell-reports.update');
+
         // Prayer Room (intercession).
         Route::get('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'index'])->name('prayer-room.index');
         Route::post('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'store'])->name('prayer-room.store');

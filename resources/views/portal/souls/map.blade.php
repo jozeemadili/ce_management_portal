@@ -31,7 +31,7 @@
     <div class="col-md-3">
         <label class="form-label">Period (when won)</label>
         <select name="period" class="form-select" onchange="document.getElementById('mapCustom').classList.toggle('d-none', this.value !== 'custom'); if (this.value !== 'custom') this.form.submit()">
-            @foreach(['all' => 'All time', 'today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'year' => 'This year', 'custom' => 'Choose dates...'] as $k => $l)
+            @foreach(\App\Services\SoulStats::periodOptions(true) as $k => $l)
                 <option value="{{ $k }}" @selected($period === $k)>{{ $l }}</option>
             @endforeach
         </select>

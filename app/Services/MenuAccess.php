@@ -56,12 +56,17 @@ class MenuAccess
             return $this->allKeys();
         }
 
-        return Cache::remember("menu-access:{$user->id}", self::CACHE_SECONDS, fn () => $this->expand(array_merge(
-            config('menu_access.always', []),
-            // The pastor / head of a church gets the pastor menus automatically.
-            app(ChurchScope::class)->isHead($user) ? config('menu_access.heads', []) : [],
-            UserMenuGrant::where('user_id', $user->id)->pluck('menu_key')->all()
-        )));
+        return Cache::remember("menu-access:{$user->id}", self::CACHE_SECONDS, fn () => array_values(array_unique(array_merge(
+            $this->expand(array_merge(
+                config('menu_access.always', []),
+                UserMenuGrant::where('user_id', $user->id)->pluck('menu_key')->all()
+            )),
+            // The pastor / head of a church gets the pastor menus automatically
+            // (except church-wide settings such as Ministry Years).
+            app(ChurchScope::class)->isHead($user)
+                ? array_diff($this->expand(config('menu_access.heads', [])), config('menu_access.heads_except', []))
+                : []
+        ))));
     }
 
     /** @param  string|array<int, string>  $keys  true if the user has ANY of them */

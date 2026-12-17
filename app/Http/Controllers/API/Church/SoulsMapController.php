@@ -26,7 +26,7 @@ class SoulsMapController extends Controller
             $churchIds = collect([$selected->id]);
         }
 
-        $period = $request->get('period', 'all');
+        $period = $request->get('period', SoulStats::DEFAULT_PERIOD);
         [$from, $to, $periodLabel] = SoulStats::period($period, $request->get('from'), $request->get('to'));
 
         $points = $stats->mapPoints($churchIds, $from, $to);

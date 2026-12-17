@@ -236,9 +236,41 @@ class SoulStats
      *
      * @return array{0: ?string, 1: ?string, 2: string}
      */
+    /**
+     * Period choices for dashboards: the current ministry year first, then
+     * past (archived) ministry years, then the usual ones.
+     */
+    public static function periodOptions(bool $custom = true): array
+    {
+        $current = \App\Models\MinistryYear::current();
+        $options = ['ministry' => $current ? 'This ministry year (' . $current->name . ')' : 'This year'];
+        foreach (\App\Models\MinistryYear::list() as $y) {
+            if (!$current || $y->id !== $current->id) {
+                $options['my' . $y->id] = $y->label() . ($y->status === 'archived' ? ' (closed)' : ($y->status === 'upcoming' ? ' (upcoming)' : ''));
+            }
+        }
+
+        return $options + ['all' => 'All time', 'today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'year' => 'This calendar year']
+            + ($custom ? ['custom' => 'Choose dates...'] : []);
+    }
+
+    /** Default period of dashboards: the current ministry year. */
+    public const DEFAULT_PERIOD = 'ministry';
+
     public static function period(?string $period, ?string $from = null, ?string $to = null): array
     {
         $today = Carbon::today();
+
+        // Ministry years: 'ministry' = current, 'my{id}' = a chosen one.
+        if ($period === 'ministry' || (is_string($period) && preg_match('/^my(\d+)$/', $period))) {
+            $year = $period === 'ministry'
+                ? \App\Models\MinistryYear::current()
+                : \App\Models\MinistryYear::list()->firstWhere('id', (int) substr($period, 2));
+            if ($year) {
+                return [$year->starts_on->toDateString(), $year->ends_on->toDateString(), $year->label()];
+            }
+            $period = 'year';
+        }
 
         return match ($period) {
             'today' => [$today->toDateString(), $today->toDateString(), 'Today'],

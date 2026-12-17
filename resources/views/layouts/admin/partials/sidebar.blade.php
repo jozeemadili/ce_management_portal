@@ -39,6 +39,9 @@
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
                             @endmenuVisible
+                            @if(auth()->check() && auth()->user()->member && \App\Models\CellGroupMember::where('member_id', auth()->user()->member->id)->whereIn('role', \App\Services\CellReports::LEADER_ROLES)->exists())
+                            <li><a href="{{route('cell-reports.mine')}}" class="{{routeActive('cell-reports.mine')}}"> - My Cell Report</a></li>
+                            @endif
                         </ul>
                     </li>
                     @endmenuVisible
@@ -117,8 +120,14 @@
                             @menuVisible('church_setup.cells')
                             <li><a href="{{route('cell.management')}}" class="{{routeActive('cell.management')}}"> - Cell System</a></li>
                             @endmenuVisible
+                            @menuVisible('church_setup.cell_reports')
+                            <li><a href="{{route('cell-reports.index')}}" class="{{routeActive('cell-reports.index')}}"> - Cell Reports</a></li>
+                            @endmenuVisible
                             @menuVisible('church_setup.departments')
                             <li><a href="{{route('department.management')}}" class="{{routeActive('department.management')}}"> - Departments</a></li>
+                            @endmenuVisible
+                            @menuVisible('church_setup.ministry_years')
+                            <li><a href="{{route('ministry-years.index')}}" class="{{routeActive('ministry-years.index')}}"> - Ministry Years</a></li>
                             @endmenuVisible
                         </ul>
                     </li>

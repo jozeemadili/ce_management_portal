@@ -193,7 +193,7 @@ class NewSoulController extends Controller
 
         // Souls Won / Saved / Pending for the chosen period (App\Services\SoulStats).
         $stats = app(\App\Services\SoulStats::class);
-        $period = $request->get('period', 'all');
+        $period = $request->get('period', \App\Services\SoulStats::DEFAULT_PERIOD);
         [$from, $to, $periodLabel] = \App\Services\SoulStats::period($period, $request->get('from'), $request->get('to'));
         $souls = $stats->summary($churchIds, $from, $to);
         $soulsByChurch = $stats->byChurch($churchIds, $from, $to);

@@ -160,6 +160,8 @@ class AuthController extends Controller
             // Menus given under Security & Settings > Access Control (ADMIN: all).
             // The app shows only the screens these cover; the API enforces them too.
             'menus' => app(\App\Services\MenuAccess::class)->keys($user),
+            // Cell leaders / assistants get "My Cell Report".
+            'leads_cells' => app(\App\Services\CellReports::class)->cellsLedBy($user)->isNotEmpty(),
             'member' => $member ? [
                 'id' => $member->id,
                 'first_name' => $member->first_name,

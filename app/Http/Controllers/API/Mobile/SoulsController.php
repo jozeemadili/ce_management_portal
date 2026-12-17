@@ -25,11 +25,12 @@ class SoulsController extends Controller
         $member = Auth::user()->member;
         abort_unless($member, 404, 'Your account is not linked to a church member.');
 
-        [$from, $to, $label] = SoulStats::period($request->get('period', 'all'), $request->get('from'), $request->get('to'));
+        [$from, $to, $label] = SoulStats::period($request->get('period', SoulStats::DEFAULT_PERIOD), $request->get('from'), $request->get('to'));
         [$yearFrom, $yearTo] = SoulStats::period('year');
 
         return response()->json([
             'period' => $label,
+            'periods' => SoulStats::periodOptions(),
             'summary' => $stats->summary(null, $from, $to, $member->id),
             'all_time' => $stats->summary(null, null, null, $member->id),
             'rank' => $stats->rank($member, $yearFrom, $yearTo) + ['church' => optional($member->church)->name],
@@ -79,10 +80,11 @@ class SoulsController extends Controller
             $churchIds = collect([(int) $request->church]);
         }
 
-        [$from, $to, $label] = SoulStats::period($request->get('period', 'all'), $request->get('from'), $request->get('to'));
+        [$from, $to, $label] = SoulStats::period($request->get('period', SoulStats::DEFAULT_PERIOD), $request->get('from'), $request->get('to'));
 
         return response()->json([
             'period' => $label,
+            'periods' => SoulStats::periodOptions(),
             'churches' => $churches->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'summary' => $stats->summary($churchIds, $from, $to),
             'trend' => $stats->trend($churchIds, 6),

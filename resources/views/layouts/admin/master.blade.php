@@ -23,6 +23,18 @@
     <link rel="stylesheet" type="text/css" href="{{asset('assets/css/mobile-tables.css')}}">
     <style>
       [x-cloak] { display: none !important; }
+      /* Dialogs: the theme makes large dialogs 1440px wide with no side
+         margin, so on laptops they touch both edges. Centre them, keep a gap
+         around them, and let long ones scroll inside the screen. */
+      @media (min-width: 576px) {
+        .modal-dialog { margin-left: auto !important; margin-right: auto !important; }
+      }
+      .modal-dialog.modal-xl { max-width: min(1140px, calc(100vw - 2.5rem)); }
+      .modal-dialog.modal-lg { max-width: min(860px, calc(100vw - 2.5rem)); }
+      .modal-content { max-height: calc(100vh - 3.5rem); }
+      .modal-content > form, .modal-content.d-flex-col { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+      .modal-body { overflow-y: auto; }
+      .modal-header, .modal-footer { flex-shrink: 0; }
     </style>
   </head>
   <body>

@@ -135,7 +135,8 @@ class PortalUsersController extends Controller
             ->when(Auth::user()->role !== 'ADMIN', fn ($w) => $w->whereIn('church_id', app(\App\Services\ChurchScope::class)->ids()))
             ->when(trim((string) $request->q) !== '', fn ($w) => $w->where(fn ($x) => $x->whereRaw('LOWER(first_name) LIKE ?', [$like])
                 ->orWhereRaw('LOWER(last_name) LIKE ?', [$like])
-                ->orWhere('phone', 'like', '%' . preg_replace('/\D/', '', (string) $request->q) . '%')))
+                ->orWhereRaw("LOWER(CONCAT(first_name, ' ', COALESCE(last_name, ''))) LIKE ?", [$like])
+                ->when(preg_replace('/\D/', '', (string) $request->q) !== '', fn ($p) => $p->orWhere('phone', 'like', '%' . ltrim(preg_replace('/\D/', '', (string) $request->q), '0') . '%'))))
             ->with('church:id,name')
             ->orderBy('first_name')->limit(20)
             ->get(['id', 'first_name', 'last_name', 'phone', 'church_id']);

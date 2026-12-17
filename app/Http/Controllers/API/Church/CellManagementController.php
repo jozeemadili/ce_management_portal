@@ -113,7 +113,9 @@ class CellManagementController extends Controller
     {
         return response()->json(['results' => $members->candidates('cell', $cell, (string) $request->q)->map(fn ($m) => [
             'id' => $m->id,
-            'text' => trim($m->first_name . ' ' . $m->last_name) . ($m->phone ? ' (' . $m->phone . ')' : '') . ($m->member_type === 'new_soul' ? ' - new soul' : ''),
+            'text' => trim($m->first_name . ' ' . $m->last_name) . ($m->phone ? ' (' . $m->phone . ')' : '') . ($m->member_type === 'new_soul' ? ' - new soul' : '')
+                . ((int) $m->church_id !== (int) $cell->church_id ? ' - ' . optional($m->church)->name : '')
+                . (($in = $m->cell_groups->first()) ? ' - in cell ' . strtoupper($in->name) . ', will move here' : ''),
         ])]);
     }
 

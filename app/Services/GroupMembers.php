@@ -18,8 +18,9 @@ use Illuminate\Validation\ValidationException;
  *  - A person is in one cell at a time, but may be in several departments.
  *  - A group has one leader and one assistant: giving that role to someone
  *    makes the previous holder a member again.
- *  - Only people of the group's church, and only groups of the user's
- *    churches (ChurchScope).
+ *  - People of the group's church or the churches under it (that the user
+ *    may see), and only groups of the user's churches (ChurchScope).
+ *  - Adding someone who is already in another cell moves them here.
  */
 class GroupMembers
 {
@@ -70,18 +71,36 @@ class GroupMembers
         $this->scope->authorize((int) $group->church_id);
         $like = '%' . mb_strtolower(trim($q)) . '%';
 
-        return Member::where('church_id', $group->church_id)
+        return Member::with($c['one_per_person'] ? [$c['relation'] . ':id,name', 'church:id,name'] : ['church:id,name'])
+            ->whereIn('church_id', $this->memberChurchIds($group))
             ->where('is_training', false)
             ->whereIn('member_type', ['member', 'new_soul'])
-            ->when($c['one_per_person'], fn ($w) => $w->whereDoesntHave($c['relation']))
-            ->unless($c['one_per_person'], fn ($w) => $w->whereDoesntHave($c['relation'], fn ($d) => $d->where($c['table'] . '.' . $c['key'], $group->id)))
+            ->whereDoesntHave($c['relation'], fn ($d) => $d->where($c['table'] . '.' . $c['key'], $group->id))
             ->when(trim($q) !== '', fn ($w) => $w->where(fn ($x) => $x->whereRaw('LOWER(first_name) LIKE ?', [$like])
                 ->orWhereRaw('LOWER(last_name) LIKE ?', [$like])
                 ->orWhereRaw("LOWER(CONCAT(first_name, ' ', COALESCE(last_name, ''))) LIKE ?", [$like])
-                ->orWhere('phone', 'like', '%' . preg_replace('/\D/', '', $q) . '%')))
+                // Only search phones when digits were typed ('' would match everyone).
+                ->when(preg_replace('/\D/', '', $q) !== '', fn ($p) => $p->orWhere('phone', 'like', '%' . ltrim(preg_replace('/\D/', '', $q), '0') . '%'))))
             ->orderBy('first_name')
-            ->limit(20)
-            ->get(['id', 'first_name', 'last_name', 'phone', 'member_type']);
+            ->limit(50)
+            ->get(['id', 'first_name', 'last_name', 'phone', 'member_type', 'church_id']);
+    }
+
+    /**
+     * Churches whose people may join a group: its own church and the churches
+     * under it, limited to the churches the user may see.
+     *
+     * @return array<int, int>
+     */
+    public function memberChurchIds(Model $group): array
+    {
+        $ids = ChurchScope::withDescendants([(int) $group->church_id]);
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && $user->role !== 'ADMIN') {
+            $ids = array_values(array_intersect($ids, $this->scope->ids($user)));
+        }
+
+        return $ids ?: [(int) $group->church_id];
     }
 
     public function add(string $kind, Model $group, int $memberId, ?string $role, ?int $userId): string
@@ -91,18 +110,26 @@ class GroupMembers
         $member = Member::findOrFail($memberId);
         $role = $this->validRole($kind, $role);
 
-        if ((int) $member->church_id !== (int) $group->church_id) {
-            throw ValidationException::withMessages(['member' => $this->name($member) . " is not in this {$c['noun']}'s church."]);
+        if (!in_array((int) $member->church_id, $this->memberChurchIds($group), true)) {
+            throw ValidationException::withMessages(['member' => $this->name($member) . " is not in this {$c['noun']}'s church or the churches under it."]);
         }
         if ($this->inGroup($kind, $group, $member)) {
             throw ValidationException::withMessages(['member' => $this->name($member) . " is already in this {$c['noun']}."]);
         }
-        if ($c['one_per_person'] && ($other = $member->{$c['relation']}()->first())) {
-            throw ValidationException::withMessages(['member' => $this->name($member) . ' is already in the cell ' . strtoupper($other->name) . '. Use Move there instead.']);
+        $other = $c['one_per_person'] ? $member->{$c['relation']}()->first() : null;
+        if ($other) {
+            $this->scope->authorize((int) $other->church_id, $this->name($member) . ' is in a cell of a church that is not yours.');
         }
 
-        return DB::transaction(function () use ($kind, $c, $group, $member, $role, $userId) {
-            $note = $this->freeRole($kind, $group, $role, $member->id);
+        return DB::transaction(function () use ($kind, $c, $group, $member, $role, $userId, $other) {
+            $note = '';
+            if ($other) {
+                // One cell per person: leaving the old cell.
+                DB::table($c['table'])->where($c['key'], $other->id)->where('member_id', $member->id)->delete();
+                $this->audit("{$kind}.member_moved", $other, ['member_id' => $member->id, $c['key'] => $other->id], [$c['key'] => $group->id]);
+                $note = ' (Moved from ' . strtoupper($other->name) . '.)';
+            }
+            $note .= $this->freeRole($kind, $group, $role, $member->id);
             DB::table($c['table'])->insert([$c['key'] => $group->id, 'member_id' => $member->id, 'role' => $role, 'created_at' => now(), 'updated_at' => now()]);
             $this->audit("{$kind}.member_added", $group, null, ['member_id' => $member->id, 'role' => $role]);
 

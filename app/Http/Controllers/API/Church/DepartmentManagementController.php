@@ -113,7 +113,8 @@ class DepartmentManagementController extends Controller
     {
         return response()->json(['results' => $members->candidates('department', $department, (string) $request->q)->map(fn ($m) => [
             'id' => $m->id,
-            'text' => trim($m->first_name . ' ' . $m->last_name) . ($m->phone ? ' (' . $m->phone . ')' : '') . ($m->member_type === 'new_soul' ? ' - new soul' : ''),
+            'text' => trim($m->first_name . ' ' . $m->last_name) . ($m->phone ? ' (' . $m->phone . ')' : '') . ($m->member_type === 'new_soul' ? ' - new soul' : '')
+                . ((int) $m->church_id !== (int) $department->church_id ? ' - ' . optional($m->church)->name : ''),
         ])]);
     }
 

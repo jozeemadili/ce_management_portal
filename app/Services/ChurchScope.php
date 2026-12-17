@@ -108,18 +108,30 @@ class ChurchScope
 
         $headed = $this->headedChurchIds($user);
         if ($headed) {
-            $byParent = Church::get(['id', 'parent_church_id'])->groupBy('parent_church_id');
-            $queue = $headed;
-            for ($i = 0; $i < count($queue); $i++) {
-                foreach ($byParent->get($queue[$i], collect()) as $child) {
-                    if (!in_array((int) $child->id, $queue, true)) {
-                        $queue[] = (int) $child->id;
-                    }
-                }
-            }
-            $ids = array_merge($ids, $queue);
+            $ids = array_merge($ids, self::withDescendants($headed));
         }
 
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * The given churches and every church under them (zone > group > church).
+     *
+     * @param  array<int, int>  $churchIds
+     * @return array<int, int>
+     */
+    public static function withDescendants(array $churchIds): array
+    {
+        $byParent = Church::get(['id', 'parent_church_id'])->groupBy('parent_church_id');
+        $queue = array_values(array_unique(array_map('intval', $churchIds)));
+        for ($i = 0; $i < count($queue); $i++) {
+            foreach ($byParent->get($queue[$i], collect()) as $child) {
+                if (!in_array((int) $child->id, $queue, true)) {
+                    $queue[] = (int) $child->id;
+                }
+            }
+        }
+
+        return $queue;
     }
 }

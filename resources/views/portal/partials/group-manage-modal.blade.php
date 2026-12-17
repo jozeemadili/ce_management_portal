@@ -63,7 +63,7 @@
                     </div>
                     <div class="col-md-3"><button class="btn btn-success w-100"><i class="icofont icofont-plus-circle"></i> Add to {{ $cfg['noun'] }}</button></div>
                     @if($cfg['one_per_person'])
-                        <div class="col-12"><small class="text-muted">Only people not yet in a cell are listed. To bring someone from another cell, use <strong>Move</strong> in that cell.</small></div>
+                        <div class="col-12"><small class="text-muted">Search by name or phone: people of this church and the churches under it. Someone already in another cell is moved here.</small></div>
                     @endif
                 </form>
 

@@ -75,6 +75,13 @@
 	                @if($me)
 	                <div class="card">
 	                    <div class="card-body">
+	                        <h5 class="mb-1">My birthday</h5>
+	                        <form method="POST" action="{{ route('my-birthday.save') }}" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+	                            @csrf
+	                            <input type="date" name="date_of_birth" class="form-control" style="max-width:200px;" value="{{ optional($me->date_of_birth)->format('Y-m-d') }}" max="{{ now()->toDateString() }}" required>
+	                            <button class="btn btn-outline-primary">Save</button>
+	                            <span class="text-muted" style="font-size:.8rem;">So the church can celebrate you.</span>
+	                        </form>
 	                        <h5 class="mb-1">My phone numbers</h5>
 	                        <p class="text-muted" style="font-size:.85rem;">Add every number you use, so check-in and registration recognise you whichever one you give. You can log in with any of them.</p>
 	                        @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif

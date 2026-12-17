@@ -31,6 +31,9 @@ class Kernel extends ConsoleKernel
 
         // General SMS: fetch delivery status from Beem (pull only).
         $schedule->command('sms:check-delivery')->everyTenMinutes()->withoutOverlapping(30);
+
+        // Automatic birthday SMS (if switched on under Communication > Birthdays).
+        $schedule->command('birthdays:send')->everyFifteenMinutes()->withoutOverlapping(30);
     }
 
     /**

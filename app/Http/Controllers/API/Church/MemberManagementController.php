@@ -137,7 +137,10 @@ class MemberManagementController extends Controller
             app(\App\Services\ChurchScope::class)->authorize((int) $request->church_id, 'Choose one of your churches.');
         }
 
+        $request->validate(['date_of_birth' => 'nullable|date|before:today|after:1900-01-01']);
+
         $member->update($request->only([
+            'date_of_birth',
             'first_name',
             'last_name',
             'email',

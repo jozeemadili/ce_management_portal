@@ -6,16 +6,13 @@ use App\Http\Controllers\Concerns\ScopesChurches;
 use App\Http\Controllers\Controller;
 use App\Models\CellGroup;
 use App\Models\Department;
-use App\Models\ProgramAuditLog;
 use App\Models\SmsBroadcast;
-use App\Models\SmsBroadcastRecipient;
 use App\Services\ChurchScope;
 use App\Services\SmsAudience;
+use App\Services\SmsBroadcaster;
 use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 /**
  * Communication > General SMS: one message (optionally with each person's
@@ -99,31 +96,7 @@ class GeneralSmsController extends Controller
 
         $message = trim($request->message);
         $churchId = $f['target'] === 'churches' && count($f['church_ids']) === 1 ? $f['church_ids'][0] : null;
-        $broadcast = SmsBroadcast::create([
-            'user_id' => Auth::id(),
-            'church_id' => $churchId,
-            'audience' => $f + ['label' => $audience->label($f, $scope)],
-            'message' => $message,
-            'recipients' => $people->count(),
-            'status' => 'sending',
-        ]);
-        foreach ($people->chunk(500) as $chunk) {
-            SmsBroadcastRecipient::insert($chunk->map(fn ($p) => [
-                'sms_broadcast_id' => $broadcast->id,
-                'member_id' => $p['member_id'],
-                'name' => $p['name'],
-                'phone' => $p['phone'],
-                'message' => SmsAudience::render($message, $p),
-                'status' => 'queued',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ])->values()->all());
-        }
-        ProgramAuditLog::record('sms.general_sent', $broadcast, null, ['recipients' => $people->count(), 'label' => $broadcast->audience['label']]);
-
-        // Send after the page has answered, so big groups don't time out.
-        $id = $broadcast->id;
-        dispatch(fn () => self::deliver($id))->afterResponse();
+        $broadcast = app(SmsBroadcaster::class)->create(Auth::id(), $churchId, $f + ['label' => $audience->label($f, $scope)], $message, $people);
 
         return redirect()->route('general-sms.show', $broadcast)->with('success', 'Your SMS is being sent to ' . $people->count()
             . ' ' . ($people->count() === 1 ? 'person' : 'people') . '. Delivery is checked automatically from about 5 minutes after sending.');
@@ -151,83 +124,9 @@ class GeneralSmsController extends Controller
     public function check(SmsBroadcast $broadcast)
     {
         abort_unless($this->canSee($broadcast), 403);
-        $n = self::checkDelivery($broadcast);
+        $n = app(SmsBroadcaster::class)->checkDelivery($broadcast);
 
         return back()->with('success', $n ? "Delivery status checked for {$n} " . ($n === 1 ? 'message' : 'messages') . '.' : 'Nothing to check yet: Beem reports delivery from about 5 minutes after sending.');
-    }
-
-    /** Sends the queued messages of a broadcast (people with the same text go together). */
-    public static function deliver(int $id): void
-    {
-        $broadcast = SmsBroadcast::find($id);
-        if (!$broadcast) {
-            return;
-        }
-        $sms = app(SmsService::class);
-        $errors = [];
-        try {
-            $broadcast->people()->where('status', 'queued')->get()
-                ->groupBy('message')
-                ->each(function ($group, $message) use ($sms, &$errors) {
-                    foreach ($group->chunk(100) as $chunk) {
-                        $result = $sms->send($chunk->pluck('phone')->all(), $message);
-                        $ok = $result['sent'] > 0;
-                        if (!$ok) {
-                            $errors[] = $result['message'];
-                        }
-                        SmsBroadcastRecipient::whereIn('id', $chunk->pluck('id'))->update([
-                            'status' => $ok ? 'sent' : 'failed',
-                            'request_id' => $result['request_ids'][0] ?? null,
-                            'error' => $ok ? null : mb_substr($result['message'], 0, 250),
-                            'updated_at' => now(),
-                        ]);
-                    }
-                });
-        } catch (Throwable $e) {
-            Log::channel('sms')->error('General SMS failed', ['broadcast' => $id, 'error' => $e->getMessage()]);
-            $broadcast->people()->where('status', 'queued')->update(['status' => 'failed', 'error' => 'Could not send.']);
-            $errors[] = 'Could not send: ' . mb_substr($e->getMessage(), 0, 150);
-        }
-        self::recount($broadcast, $errors ? implode('; ', array_unique($errors)) : null);
-    }
-
-    /**
-     * Asks Beem for the delivery status of messages sent 5+ minutes ago that
-     * are not final yet. Returns how many were checked.
-     */
-    public static function checkDelivery(SmsBroadcast $broadcast, int $limit = 300): int
-    {
-        $sms = app(SmsService::class);
-        $people = $broadcast->people()
-            ->whereIn('status', ['sent', 'pending'])->whereNotNull('request_id')
-            ->where('updated_at', '<=', now()->subMinutes(5))
-            ->orderByRaw('checked_at IS NOT NULL')->orderBy('checked_at')
-            ->limit($limit)->get();
-        foreach ($people as $p) {
-            $status = $sms->deliveryStatus($p->phone, $p->request_id);
-            $p->forceFill([
-                'status' => $status ? strtolower($status) : $p->status,
-                'checked_at' => now(),
-            ])->save();
-        }
-        self::recount($broadcast);
-
-        return $people->count();
-    }
-
-    private static function recount(SmsBroadcast $broadcast, ?string $result = null): void
-    {
-        $c = $broadcast->people()->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
-        $sent = (int) (($c['sent'] ?? 0) + ($c['pending'] ?? 0) + ($c['delivered'] ?? 0) + ($c['undelivered'] ?? 0));
-        $failed = (int) (($c['failed'] ?? 0) + ($c['undelivered'] ?? 0));
-        $queued = (int) ($c['queued'] ?? 0);
-        $broadcast->update(array_filter([
-            'sent' => $sent,
-            'delivered' => (int) ($c['delivered'] ?? 0),
-            'failed' => $failed,
-            'status' => $queued ? 'sending' : ($sent === 0 ? 'failed' : (($c['failed'] ?? 0) ? 'partial' : 'sent')),
-            'result' => $result ? mb_substr($result, 0, 250) : null,
-        ], fn ($v) => $v !== null));
     }
 
     private function visibleBroadcasts()

@@ -246,6 +246,17 @@ class PortalUsersController extends Controller
         return view('admin.security.profile');
     }
 
+    /** Your Profile > My birthday. */
+    public function saveBirthday(Request $request)
+    {
+        $data = $request->validate(['date_of_birth' => 'required|date|before:today|after:1900-01-01']);
+        $member = Auth::user()->member;
+        abort_unless($member, 404);
+        $member->update(['date_of_birth' => $data['date_of_birth']]);
+
+        return back()->with('success', 'Birthday saved.');
+    }
+
     public function change_password(Request $request)
     {
         $request->validate(['new_password'      => ['min:8','regex:/[a-z]/', 'regex:/[A-Z]/','regex:/[@$!%*#?&]/']]);

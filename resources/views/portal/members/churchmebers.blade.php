@@ -695,6 +695,11 @@
                                     <input type="text" name="kingschat_username" class="form-control"
                                            value="{{ $Member->kingschat_username }}" maxlength="100">
                                 </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Date of birth <span class="text-muted">(for birthday wishes)</span></label>
+                                    <input type="date" name="date_of_birth" class="form-control"
+                                           value="{{ optional($Member->date_of_birth)->format('Y-m-d') }}" max="{{ now()->toDateString() }}">
+                                </div>
 
                                 <div class="col-md-12">
                                     <label class="form-label">Church</label>

@@ -125,6 +125,7 @@ return [
                 'programs.sms' => 'SMS Templates',
                 'communication.reminders' => 'SMS Reminders',
                 'communication.general_sms' => 'General SMS',
+                'communication.birthdays' => 'Birthdays & birthday SMS',
             ],
         ],
         'security' => [
@@ -220,12 +221,16 @@ return [
         'program-sms.remind' => ['programs.sms', 'communication.reminders', 'programs.programs'],
         'program-sms.*' => 'programs.sms',
         'sms-reminders.*' => 'communication.reminders',
+        'general-sms.show' => ['communication.general_sms', 'communication.birthdays'],
+        'general-sms.check' => ['communication.general_sms', 'communication.birthdays'],
         'general-sms.*' => 'communication.general_sms',
+        'birthdays.*' => 'communication.birthdays',
         'program-settings.*' => 'programs.settings',
 
         // Security & Settings
         'security-user-profile' => 'security.profile',
         'security-user-change_password' => 'security.profile',
+        'my-birthday.save' => 'security.profile',
         'portal-users*' => 'security.users',
         'manage-user-profile' => 'security.users',
         'product-status-update' => 'security.users',

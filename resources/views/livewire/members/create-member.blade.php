@@ -58,6 +58,11 @@
                 <input type="text" class="form-control" wire:model.defer="kingschat_username" placeholder="e.g. johnmushi">
                 @error('kingschat_username') <small class="text-danger">{{ $message }}</small> @enderror
             </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Date of birth <span class="text-muted">(optional, for birthday wishes)</span></label>
+                <input type="date" class="form-control" wire:model.defer="date_of_birth" max="{{ now()->toDateString() }}">
+                @error('date_of_birth') <small class="text-danger">{{ $message }}</small> @enderror
+            </div>
         </div>
         <small class="text-muted d-block mb-3">
             <i class="icofont icofont-lock"></i> The member's first password is <strong>{{ \App\Services\AccountLogin::defaultPassword() }}</strong>;

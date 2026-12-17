@@ -134,6 +134,17 @@ class AuthController extends Controller
         return response()->json($this->userPayload($request->user()));
     }
 
+    /** PUT /me/birthday - the member sets their own date of birth. */
+    public function saveBirthday(Request $request)
+    {
+        $data = $request->validate(['date_of_birth' => 'required|date|before:today|after:1900-01-01']);
+        $member = $request->user()->member;
+        abort_unless($member, 404, 'Your account is not linked to a church member.');
+        $member->update(['date_of_birth' => $data['date_of_birth']]);
+
+        return response()->json(['message' => 'Birthday saved.'] + $this->userPayload($request->user()->fresh()));
+    }
+
     private function userPayload(User $user): array
     {
         $member = $user->member;
@@ -155,6 +166,7 @@ class AuthController extends Controller
                 'last_name' => $member->last_name,
                 'phone' => $member->phone,
                 'kingschat_username' => $member->kingschat_username,
+                'date_of_birth' => optional($member->date_of_birth)->toDateString(),
                 'church_id' => $member->church_id,
                 'church' => optional($member->church)->name,
                 'phones' => $member->phones()->orderBy('id')->pluck('phone'),

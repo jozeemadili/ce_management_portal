@@ -187,6 +187,9 @@
                             @menuVisible('communication.general_sms')
                             <li><a href="{{route('general-sms.index')}}" class="{{routeActive('general-sms.index')}}"> - General SMS</a></li>
                             @endmenuVisible
+                            @menuVisible('communication.birthdays')
+                            <li><a href="{{route('birthdays.index')}}" class="{{routeActive('birthdays.index')}}"> - Birthdays</a></li>
+                            @endmenuVisible
                         </ul>
                     </li>
                     @endmenuVisible

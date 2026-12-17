@@ -24,6 +24,7 @@ class CreateMember extends Component
     public $phone;
     public $email;
     public $kingschat_username;
+    public $date_of_birth;
     public $church_id;
     public $designation_ids = []; // multiple roles
 
@@ -52,6 +53,7 @@ class CreateMember extends Component
                 }
             }],
             'kingschat_username' => 'nullable|string|max:100',
+            'date_of_birth' => 'nullable|date|before:today|after:1900-01-01',
             'church_id'  => 'required|exists:churches,id',
             'designation_ids' => 'required|array|min:1',
             'designation_ids.*' => 'exists:member_designations,id',
@@ -117,6 +119,7 @@ class CreateMember extends Component
                 'phone'     => $phone,
                 'email'     => $email,
                 'kingschat_username' => Member::normaliseKingschat($this->kingschat_username),
+                'date_of_birth' => $this->date_of_birth ?: null,
                 'member_type' => 'member',
             ];
 

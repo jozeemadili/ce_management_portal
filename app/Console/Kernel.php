@@ -28,6 +28,9 @@ class Kernel extends ConsoleKernel
 
         // Church services: open at start time, mark absentees when they end.
         $schedule->command('services:sync')->everyMinute()->withoutOverlapping(10);
+
+        // General SMS: fetch delivery status from Beem (pull only).
+        $schedule->command('sms:check-delivery')->everyTenMinutes()->withoutOverlapping(30);
     }
 
     /**

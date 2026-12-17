@@ -110,6 +110,39 @@ class SmsService
     }
 
     /**
+     * Delivery status of one message from Beem's delivery reports:
+     * DELIVERED, PENDING or UNDELIVERED; null when it can't be read yet
+     * (Beem advises checking at least 5 minutes after sending).
+     */
+    public function deliveryStatus(string $phone, string $requestId): ?string
+    {
+        $config = config('services.beem');
+        if ($config['pretend'] || empty($config['api_key']) || empty($config['secret_key'])) {
+            return null;
+        }
+
+        try {
+            $response = Http::baseUrl(rtrim($config['dlr_url'] ?? 'https://dlrapi.beem.africa', '/'))
+                ->withBasicAuth($config['api_key'], $config['secret_key'])
+                ->acceptJson()
+                ->timeout($config['timeout'] ?? 20)
+                ->get('/public/v1/delivery-reports', ['dest_addr' => $phone, 'request_id' => $requestId]);
+            if (!$response->successful()) {
+                return null;
+            }
+            $rows = $response->json();
+            $row = is_array($rows) ? (array_is_list($rows) ? ($rows[0] ?? null) : $rows) : null;
+            $status = strtoupper((string) ($row['status'] ?? ''));
+
+            return in_array($status, ['DELIVERED', 'PENDING', 'UNDELIVERED'], true) ? $status : null;
+        } catch (Throwable $e) {
+            $this->log('warning', 'Delivery report failed', ['to' => $phone, 'request_id' => $requestId, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
      * Remaining SMS credit on the Beem account, or null if it can't be read.
      */
     public function balance(): ?float

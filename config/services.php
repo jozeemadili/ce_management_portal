@@ -42,6 +42,8 @@ return [
         'base_url' => env('SMS_GW_BASE_URL', 'https://apisms.beem.africa'),
         'pretend' => env('SMS_PRETEND', false),
         'timeout' => 20,
+        // Delivery reports (pull only for local SMS): GET {dlr_url}/public/v1/delivery-reports
+        'dlr_url' => env('SMS_GW_DLR_URL', 'https://dlrapi.beem.africa'),
     ],
 
 ];

@@ -97,8 +97,10 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
 
     // Communication
     Route::get('communication/general-sms', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'index'])->name('general-sms.index');
-    Route::get('communication/general-sms/count', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'count'])->name('general-sms.count');
+    Route::post('communication/general-sms/preview', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'preview'])->name('general-sms.preview');
     Route::post('communication/general-sms', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'store'])->name('general-sms.store');
+    Route::get('communication/general-sms/{broadcast}', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'show'])->name('general-sms.show');
+    Route::post('communication/general-sms/{broadcast}/check', [\App\Http\Controllers\API\Communication\GeneralSmsController::class, 'check'])->name('general-sms.check');
     Route::get('communication/sms-reminders', [\App\Http\Controllers\API\Communication\SmsRemindersController::class, 'index'])->name('sms-reminders.index');
     
     //Security

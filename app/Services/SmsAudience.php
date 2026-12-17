@@ -3,92 +3,118 @@
 namespace App\Services;
 
 use App\Models\CellGroup;
+use App\Models\Church;
 use App\Models\Department;
 use App\Models\Member;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Who a General SMS goes to: members of the sender's churches (one church or
- * all of them), optionally only members / only new souls / one cell / one
- * department. Training records are never included.
+ * Who a General SMS goes to.
+ *
+ *  - target: churches (one or more; a zone or group can include every church
+ *    under it), cells (one or more) or departments (one or more);
+ *  - people: everyone / members only / new souls only;
+ *  - random: optionally only N people picked at random.
+ *
+ * Only churches the sender may see; training records never included; one
+ * message per phone number.
  */
 class SmsAudience
 {
-    public const GROUPS = [
+    public const TARGETS = [
+        'churches' => 'Churches',
+        'cells' => 'Cells',
+        'departments' => 'Departments',
+    ];
+
+    public const PEOPLE = [
         'all' => 'Everyone (members and new souls)',
         'members' => 'Members only',
         'new_souls' => 'New souls only',
-        'cell' => 'A cell',
-        'department' => 'A department',
+    ];
+
+    /** Placeholders the sender can put in the message. */
+    public const PLACEHOLDERS = [
+        '{first_name}' => 'First name',
+        '{full_name}' => 'First and last name',
     ];
 
     /**
-     * @param  array{church?: int|null, group?: string, cell_id?: int|null, department_id?: int|null}  $filters
-     * @param  array<int>|null  $scope  church ids the sender may reach (null = every church)
+     * @param  array  $f  normalised filters (see normalise())
+     * @param  array<int>|null  $scope  church ids the sender may reach (null = all)
      */
-    public function query(array $filters, ?array $scope): Builder
+    public function query(array $f, ?array $scope): Builder
     {
-        $church = $filters['church'] ?? null;
-        if ($church && $scope !== null && !in_array((int) $church, $scope, true)) {
-            throw ValidationException::withMessages(['church' => 'This church is not one of yours.']);
-        }
-        $group = $filters['group'] ?? 'all';
-
         $query = Member::query()
             ->where('is_training', false)
-            ->whereNotNull('phone')->where('phone', '!=', '')
-            ->when($church, fn ($q) => $q->where('church_id', $church))
-            ->when(!$church && $scope !== null, fn ($q) => $q->whereIn('church_id', $scope));
+            ->whereNotNull('phone')->where('phone', '!=', '');
 
-        switch ($group) {
-            case 'members':
-                $query->where('member_type', 'member');
+        switch ($f['target']) {
+            case 'cells':
+                $ids = $this->groupsInScope(CellGroup::class, $f['cell_ids'], $scope, 'cell_ids', 'Choose at least one cell.');
+                $query->whereIn('id', fn ($q) => $q->select('member_id')->from('cell_group_members')->whereIn('cell_group_id', $ids));
                 break;
-            case 'new_souls':
-                $query->where('member_type', 'new_soul');
-                break;
-            case 'cell':
-                $cell = $this->groupInScope(CellGroup::class, $filters['cell_id'] ?? null, $scope, 'cell_id', 'Choose a cell.');
-                $query->whereIn('id', fn ($q) => $q->select('member_id')->from('cell_group_members')->where('cell_group_id', $cell->id));
-                break;
-            case 'department':
-                $dept = $this->groupInScope(Department::class, $filters['department_id'] ?? null, $scope, 'department_id', 'Choose a department.');
-                $query->whereIn('id', fn ($q) => $q->select('member_id')->from('department_members')->where('department_id', $dept->id));
+            case 'departments':
+                $ids = $this->groupsInScope(Department::class, $f['department_ids'], $scope, 'department_ids', 'Choose at least one department.');
+                $query->whereIn('id', fn ($q) => $q->select('member_id')->from('department_members')->whereIn('department_id', $ids));
                 break;
             default:
-                $query->whereIn('member_type', ['member', 'new_soul']);
+                $query->whereIn('church_id', $this->churchIds($f, $scope));
         }
+
+        match ($f['people']) {
+            'members' => $query->where('member_type', 'member'),
+            'new_souls' => $query->where('member_type', 'new_soul'),
+            default => $query->whereIn('member_type', ['member', 'new_soul']),
+        };
 
         return $query;
     }
 
-    /** Distinct valid phone numbers (255XXXXXXXXX). */
-    public function phones(array $filters, ?array $scope): array
+    /**
+     * The people to text: [member_id, name, first_name, phone], one per phone,
+     * random sample when asked; $only = exact member ids from a preview.
+     */
+    public function recipients(array $f, ?array $scope, ?array $only = null): Collection
     {
-        $phones = [];
-        $this->query($filters, $scope)->select('id', 'phone')->chunkById(1000, function ($members) use (&$phones) {
-            foreach ($members as $m) {
-                if ($p = SmsService::normalisePhone($m->phone)) {
-                    $phones[$p] = $p;
+        $people = collect();
+        $seen = [];
+        $this->query($f, $scope)
+            ->when($only !== null, fn ($q) => $q->whereIn('id', $only ?: [0]))
+            ->select('id', 'first_name', 'last_name', 'phone')
+            ->orderBy('first_name')->orderBy('id')
+            ->chunk(1000, function ($members) use (&$people, &$seen) {
+                foreach ($members as $m) {
+                    $phone = SmsService::normalisePhone($m->phone);
+                    if ($phone === null || isset($seen[$phone])) {
+                        continue;
+                    }
+                    $seen[$phone] = true;
+                    $people->push([
+                        'member_id' => $m->id,
+                        'first_name' => trim((string) $m->first_name),
+                        'name' => trim($m->first_name . ' ' . $m->last_name),
+                        'phone' => $phone,
+                    ]);
                 }
-            }
-        });
+            });
 
-        return array_values($phones);
+        if ($only === null && $f['random'] && $f['random'] < $people->count()) {
+            $people = $people->shuffle()->take($f['random'])->sortBy('name')->values();
+        }
+
+        return $people->values();
     }
 
-    /** Human description, e.g. "Members only - CHRIST EMBASSY MBEZI". */
-    public function label(array $filters, ?string $churchName): string
+    /** The message as one person gets it. */
+    public static function render(string $message, array $person): string
     {
-        $group = $filters['group'] ?? 'all';
-        $what = match ($group) {
-            'cell' => 'Cell: ' . optional(CellGroup::find($filters['cell_id'] ?? 0))->name,
-            'department' => 'Department: ' . optional(Department::find($filters['department_id'] ?? 0))->name,
-            default => self::GROUPS[$group] ?? self::GROUPS['all'],
-        };
-
-        return $what . ' - ' . ($churchName ? strtoupper($churchName) : 'all my churches');
+        return trim(strtr($message, [
+            '{first_name}' => self::nice($person['first_name'] ?? ''),
+            '{full_name}' => self::nice($person['name'] ?? ''),
+        ]));
     }
 
     /** SMS parts a message uses (GSM: 160 for one, 153 each when longer). */
@@ -96,16 +122,75 @@ class SmsAudience
     {
         $len = mb_strlen($message);
 
-        return $len <= 160 ? 1 : (int) ceil($len / 153);
+        return $len === 0 ? 0 : ($len <= 160 ? 1 : (int) ceil($len / 153));
     }
 
-    private function groupInScope(string $model, $id, ?array $scope, string $field, string $message)
+    /** Filters from the form, cleaned. */
+    public static function normalise(array $in): array
     {
-        $group = $id ? $model::find($id) : null;
-        if (!$group || ($scope !== null && !in_array((int) $group->church_id, $scope, true))) {
+        $ints = fn ($v) => array_values(array_unique(array_filter(array_map('intval', (array) ($v ?? [])))));
+
+        return [
+            'target' => array_key_exists($in['target'] ?? '', self::TARGETS) ? $in['target'] : 'churches',
+            'church_ids' => $ints($in['church_ids'] ?? []),
+            'include_sub' => filter_var($in['include_sub'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            'cell_ids' => $ints($in['cell_ids'] ?? []),
+            'department_ids' => $ints($in['department_ids'] ?? []),
+            'people' => array_key_exists($in['people'] ?? '', self::PEOPLE) ? $in['people'] : 'all',
+            'random' => max(0, (int) ($in['random'] ?? 0)) ?: null,
+        ];
+    }
+
+    /** Human description, e.g. "Members only - Cells: A, B (random 20)". */
+    public function label(array $f, ?array $scope): string
+    {
+        $names = fn ($model, $ids) => $model::whereIn('id', $ids)->orderBy('name')->pluck('name')->map(fn ($n) => strtoupper($n));
+        $list = fn ($c) => $c->count() > 3 ? $c->take(3)->implode(', ') . ' +' . ($c->count() - 3) . ' more' : $c->implode(', ');
+
+        $where = match ($f['target']) {
+            'cells' => 'Cells: ' . $list($names(CellGroup::class, $f['cell_ids'])),
+            'departments' => 'Departments: ' . $list($names(Department::class, $f['department_ids'])),
+            default => $f['church_ids']
+                ? $list($names(Church::class, $f['church_ids'])) . ($f['include_sub'] ? ' (and churches under)' : '')
+                : 'All my churches',
+        };
+
+        return self::PEOPLE[$f['people']] . ' - ' . $where . ($f['random'] ? " (random {$f['random']})" : '');
+    }
+
+    /** @return array<int> */
+    private function churchIds(array $f, ?array $scope): array
+    {
+        if (!$f['church_ids']) {
+            return $scope ?? Church::pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+        foreach ($f['church_ids'] as $id) {
+            if ($scope !== null && !in_array($id, $scope, true)) {
+                throw ValidationException::withMessages(['church_ids' => 'One of the churches is not yours.']);
+            }
+        }
+        $ids = $f['include_sub'] ? ChurchScope::withDescendants($f['church_ids']) : $f['church_ids'];
+
+        return $scope === null ? $ids : array_values(array_intersect($ids, $scope));
+    }
+
+    /** @return array<int> */
+    private function groupsInScope(string $model, array $ids, ?array $scope, string $field, string $message): array
+    {
+        if (!$ids) {
             throw ValidationException::withMessages([$field => $message]);
         }
+        $groups = $model::whereIn('id', $ids)->get(['id', 'church_id']);
+        if ($groups->count() !== count($ids) || ($scope !== null && $groups->contains(fn ($g) => !in_array((int) $g->church_id, $scope, true)))) {
+            throw ValidationException::withMessages([$field => 'One of the chosen groups is not in your churches.']);
+        }
 
-        return $group;
+        return $groups->pluck('id')->all();
+    }
+
+    /** "JOHN" / "john" -> "John". */
+    private static function nice(string $name): string
+    {
+        return mb_convert_case(mb_strtolower(trim($name)), MB_CASE_TITLE);
     }
 }

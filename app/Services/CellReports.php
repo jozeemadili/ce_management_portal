@@ -23,16 +23,25 @@ class CellReports
     /** Days after the meeting during which a leader may still edit the report. */
     public const LEADER_EDIT_DAYS = 14;
 
-    /** Cells the user leads (or assists). */
+    /** Access Control permission: submit and view the report of the cell(s) I belong to. */
+    public const SUBMIT_PERMISSION = 'summary.cell_report_submit';
+
+    /**
+     * Cells the user sends reports for: the cells they lead (or assist),
+     * automatically; with the "Submit cell report" permission (Access
+     * Control), also every cell they are a member of.
+     */
     public function cellsLedBy(User $user): Collection
     {
         $member = $user->member;
         if (!$member) {
             return collect();
         }
+        $anyRole = $user->role !== 'ADMIN' && app(MenuAccess::class)->can($user, self::SUBMIT_PERMISSION);
 
         return CellGroup::with('church:id,name')
-            ->whereHas('members', fn ($q) => $q->where('members.id', $member->id)->whereIn('cell_group_members.role', self::LEADER_ROLES))
+            ->whereHas('members', fn ($q) => $q->where('members.id', $member->id)
+                ->when(!$anyRole, fn ($q2) => $q2->whereIn('cell_group_members.role', self::LEADER_ROLES)))
             ->orderBy('name')->get();
     }
 

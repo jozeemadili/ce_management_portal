@@ -70,6 +70,11 @@ Route::prefix('v1')->group(function () {
         Route::get('cell-reports/{report}', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'show'])->name('cell-reports.show');
         Route::post('cell-reports/{report}', [\App\Http\Controllers\API\Mobile\CellReportController::class, 'update'])->name('cell-reports.update');
 
+        // Prayer Time: pray with a timer and music (everyone).
+        Route::get('prayer-time', [\App\Http\Controllers\API\Mobile\PrayerTimeController::class, 'index'])->name('prayer-time.index');
+        Route::post('prayer-time/start', [\App\Http\Controllers\API\Mobile\PrayerTimeController::class, 'start'])->name('prayer-time.start');
+        Route::post('prayer-time/{session}/finish', [\App\Http\Controllers\API\Mobile\PrayerTimeController::class, 'finish'])->name('prayer-time.finish');
+
         // Prayer Room (intercession).
         Route::get('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'index'])->name('prayer-room.index');
         Route::post('prayer-room', [\App\Http\Controllers\API\Mobile\PrayerRoomController::class, 'store'])->name('prayer-room.store');

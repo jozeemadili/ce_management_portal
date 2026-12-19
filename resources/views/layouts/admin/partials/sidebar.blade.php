@@ -39,7 +39,7 @@
                             @menuVisible('summary.home')
                             <li><a href="{{route('home')}}" class="{{routeActive('home')}}"> - Summary</a></li>
                             @endmenuVisible
-                            @if(auth()->check() && auth()->user()->member && \App\Models\CellGroupMember::where('member_id', auth()->user()->member->id)->whereIn('role', \App\Services\CellReports::LEADER_ROLES)->exists())
+                            @if(auth()->check() && auth()->user()->member && app(\App\Services\CellReports::class)->cellsLedBy(auth()->user())->isNotEmpty())
                             <li><a href="{{route('cell-reports.mine')}}" class="{{routeActive('cell-reports.mine')}}"> - My Cell Report</a></li>
                             @endif
                             @if(auth()->check() && auth()->user()->member && \Illuminate\Support\Facades\DB::table('bible_class_members')->where('member_id', auth()->user()->member->id)->whereIn('role', \App\Models\BibleClass::TEACHER_ROLES)->exists())
@@ -61,6 +61,9 @@
                             @endmenuVisible
                             @menuVisible('church_setup.souls_map')
                             <li><a href="{{route('souls-map.index')}}" class="{{routeActive('souls-map.index')}}"> - Souls Map</a></li>
+                            @endmenuVisible
+                            @menuVisible('summary.prayer_time')
+                            <li><a href="{{route('prayer-time.index')}}" class="{{routeActive('prayer-time.index')}}"> - Prayer Time</a></li>
                             @endmenuVisible
                             @menuVisible('church_setup.prayer_room')
                             <li><a href="{{route('prayer-room.index')}}" class="{{routeActive('prayer-room.index')}}"> - Prayer Room</a></li>

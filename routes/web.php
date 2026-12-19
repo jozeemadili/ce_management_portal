@@ -218,6 +218,8 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('programs', [ProgramController::class, 'store'])->name('programs.store');
     Route::post('programs/{program}/update', [ProgramController::class, 'update'])->name('programs.update');
     Route::post('programs/{program}/status/{status}', [ProgramController::class, 'setStatus'])->name('programs.status');
+    Route::get('programs/{program}/delete-info', [ProgramController::class, 'deleteInfo'])->name('programs.delete-info');
+    Route::post('programs/{program}/delete', [ProgramController::class, 'destroy'])->name('programs.destroy');
     Route::get('programs/{program}/checkin-poster', [SelfCheckInController::class, 'poster'])->name('programs.checkin-poster');
     Route::get('programs/{program}', [ProgramController::class, 'show'])->name('programs.show');
 
@@ -320,6 +322,11 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('ministry-years/{year}/current', [\App\Http\Controllers\API\Church\MinistryYearController::class, 'makeCurrent'])->name('ministry-years.current');
     Route::post('ministry-years/{year}/close', [\App\Http\Controllers\API\Church\MinistryYearController::class, 'close'])->name('ministry-years.close');
     Route::delete('ministry-years/{year}', [\App\Http\Controllers\API\Church\MinistryYearController::class, 'destroy'])->name('ministry-years.destroy');
+    Route::get('prayer-time', [\App\Http\Controllers\API\Evangelism\PrayerTimeController::class, 'index'])->name('prayer-time.index');
+    Route::get('prayer-time/overview', [\App\Http\Controllers\API\Evangelism\PrayerTimeController::class, 'overview'])->name('prayer-time.overview');
+    Route::post('prayer-time/start', [\App\Http\Controllers\API\Evangelism\PrayerTimeController::class, 'start'])->name('prayer-time.start');
+    Route::post('prayer-time/{session}/finish', [\App\Http\Controllers\API\Evangelism\PrayerTimeController::class, 'finish'])->name('prayer-time.finish');
+    Route::post('prayer-time/settings', [\App\Http\Controllers\API\Evangelism\PrayerTimeController::class, 'settings'])->name('prayer-time.settings');
     Route::get('prayer-room', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'index'])->name('prayer-room.index');
     Route::get('prayer-room/candidates', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'candidates'])->name('prayer-room.candidates');
     Route::post('prayer-room', [\App\Http\Controllers\API\Evangelism\PrayerRoomController::class, 'store'])->name('prayer-room.store');

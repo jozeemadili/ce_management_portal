@@ -301,6 +301,121 @@ class ProgramController extends Controller
         return back()->with('success', 'Program status updated to ' . ucfirst($status) . '.');
     }
 
+    /**
+     * Can this user delete the program? Needs the "Delete programs" menu (the
+     * route checks it). Global programs: super admin only. Others: every
+     * church holding it must be one of the user's churches.
+     */
+    private function canDelete(Program $program): bool
+    {
+        $user = Auth::user();
+        if (app(\App\Services\MenuAccess::class)->isAdmin($user)) {
+            return true;
+        }
+        if ($program->scope === 'global') {
+            return false;
+        }
+
+        $mine = app(\App\Services\ChurchScope::class)->ids($user);
+        $churches = array_map('intval', $program->churchIds());
+        if ($program->scope === 'department' && $program->department) {
+            $churches[] = (int) $program->department->church_id;
+        }
+        if ($program->scope === 'cell' && $program->cellGroup) {
+            $churches[] = (int) $program->cellGroup->church_id;
+        }
+        $churches = array_values(array_unique(array_filter($churches)));
+
+        return $churches && !array_diff($churches, $mine);
+    }
+
+    /** What deleting the program would erase (shown in the warning). */
+    private function deleteSummary(Program $program): array
+    {
+        $registrationIds = $program->registrations()->pluck('id');
+        $payments = \App\Models\ProgramPayment::whereIn('registration_id', $registrationIds);
+
+        $counts = [
+            'registrations' => $registrationIds->count(),
+            'attendance' => $program->attendances()->count(),
+            'people_attended' => $program->attendances()->distinct('member_id')->count('member_id'),
+            'days' => $program->occurrences()->count(),
+            'payments' => (clone $payments)->count(),
+            'paid_total' => (float) (clone $payments)->where('status', 'confirmed')->sum('amount'),
+            'new_souls_first_visit' => \App\Models\Member::where('first_visit_program_id', $program->id)->count(),
+            'sms_templates' => \App\Models\ProgramSmsTemplate::where('program_id', $program->id)->count(),
+        ];
+        $hasData = $counts['registrations'] + $counts['attendance'] + $counts['payments'] + $counts['new_souls_first_visit'] > 0;
+
+        return [
+            'id' => $program->id,
+            'name' => $program->name,
+            'status' => $program->status,
+            'recurring' => $program->classification === 'recurring',
+            'currency' => $program->currency,
+            'counts' => $counts,
+            'has_data' => $hasData,
+            'can_delete' => $this->canDelete($program),
+        ];
+    }
+
+    public function deleteInfo(Program $program)
+    {
+        return response()->json($this->deleteSummary($program));
+    }
+
+    /**
+     * Deletes the program and everything recorded under it (registrations,
+     * attendance, payments, days). People are kept: new souls only lose the
+     * link to the program they first came to. If anything was recorded the
+     * user must type the program's name to confirm.
+     */
+    public function destroy(Request $request, Program $program)
+    {
+        abort_unless($this->canDelete($program), 403, $program->scope === 'global'
+            ? 'Only the super admin can delete a program held in all churches.'
+            : 'This program is held in a church that is not one of yours.');
+
+        $summary = $this->deleteSummary($program);
+        if ($summary['has_data']) {
+            $typed = trim(preg_replace('/\s+/', ' ', (string) $request->input('confirm_name')));
+            $name = trim(preg_replace('/\s+/', ' ', $program->name));
+            if (mb_strtolower($typed) !== mb_strtolower($name)) {
+                throw ValidationException::withMessages([
+                    'confirm_name' => 'Type the program name exactly to confirm. Nothing was deleted.',
+                ]);
+            }
+        }
+
+        $files = array_filter(array_merge(
+            [$program->banner_path],
+            \App\Models\ProgramPayment::whereIn('registration_id', $program->registrations()->pluck('id'))
+                ->pluck('proof_path')->all()
+        ));
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($program, $summary) {
+            ProgramAuditLog::record('program.deleted', $program, [
+                'name' => $program->name,
+                'scope' => $program->scope,
+                'classification' => $program->classification,
+                'churches' => $program->churchNames(),
+                'start_date' => optional($program->start_date)->toDateString(),
+            ] + $summary['counts'], null);
+            $program->delete(); // the database removes registrations, attendance, payments...
+        });
+
+        foreach ($files as $f) {
+            Storage::disk('public')->delete($f);
+        }
+
+        $msg = "Program \"{$summary['name']}\" was deleted.";
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $msg]);
+        }
+
+        return redirect()->route('programs.index')->with('success', $msg);
+    }
+
     public function show(Program $program)
     {
         $this->authorizeProgram('PROGRAMS_VIEW');

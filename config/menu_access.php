@@ -27,6 +27,7 @@ return [
         'summary.my_souls',
         'summary.my_cell_report',
         'summary.my_bible_class',
+        'summary.prayer_time',
         'security.profile',
         'pledges.my_pledges',
         'services.my_qr',
@@ -69,7 +70,8 @@ return [
             'label' => 'Summary',
             'children' => [
                 'summary.home' => 'Summary',
-                'summary.my_cell_report' => 'My Cell Report (cell leaders)',
+                'summary.my_cell_report' => 'My Cell Report (cell leaders: always on)',
+                'summary.cell_report_submit' => 'Submit & view the report of my cell (for members who are not the leader, e.g. cell secretary)',
                 'summary.my_bible_class' => 'My Bible Class (teachers)',
             ],
         ],
@@ -83,6 +85,7 @@ return [
                 'church_setup.souls_map' => 'Souls Map',
                 'church_setup.invitees' => 'Follow-up of souls',
                 'programs.new_souls' => 'Follow-up by service / program',
+                'summary.prayer_time' => 'Prayer Time (everyone: pray with a timer)',
                 'church_setup.prayer_room' => 'Prayer Room (intercession)',
             ],
         ],
@@ -129,6 +132,7 @@ return [
             'children' => [
                 'programs.dashboard' => 'Dashboard',
                 'programs.programs' => 'Programs',
+                'programs.delete' => 'Delete programs',
                 'programs.registrations' => 'Registrations (all programs)',
                 'programs.my_registrations' => 'My Registrations',
                 'programs.payments' => 'Payments',
@@ -181,6 +185,7 @@ return [
         'invitees.removed' => 'church_setup.invitees',
         'invitees.remove' => 'church_setup.invitees',
         'invitees.restore' => 'church_setup.invitees',
+        'prayer-time.*' => 'summary.prayer_time',
         'prayer-room.store' => ['church_setup.invitees', 'church_setup.prayer_room'],
         'prayer-room.*' => 'church_setup.prayer_room',
         'ministry-years.*' => 'church_setup.ministry_years',
@@ -228,6 +233,8 @@ return [
         'services.my-qr' => 'services.my_qr',
 
         // Programs & Attendance
+        'programs.delete-info' => 'programs.delete',
+        'programs.destroy' => 'programs.delete',
         'programs.dashboard' => 'programs.dashboard',
         'programs.index' => 'programs.programs',
         'programs.export' => 'programs.programs',
@@ -273,6 +280,7 @@ return [
         'api.me.checkin-qr' => 'services.my_qr',
         'api.services.*' => 'services.checkin',
         'api.invitees.*' => 'church_setup.invitees',
+        'api.prayer-time.*' => 'summary.prayer_time',
         'api.prayer-room.store' => ['church_setup.invitees', 'church_setup.prayer_room'],
         'api.prayer-room.*' => 'church_setup.prayer_room',
         'api.bible-classes.*' => ['summary.my_bible_class', 'church_setup.bible_classes'],

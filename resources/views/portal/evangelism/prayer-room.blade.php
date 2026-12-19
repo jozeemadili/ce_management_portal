@@ -19,6 +19,9 @@
     @slot('breadcrumb_title')
         <h3>Prayer Room</h3>
     @endslot
+    @slot('breadcrumb_action_buttons')
+        <li><a class="btn btn-primary" href="{{ route('prayer-time.index') }}"><i class="icofont icofont-ui-play"></i> Start Praying (timer)</a></li>
+    @endslot
     <li class="breadcrumb-item">Evangelism</li>
     <li class="breadcrumb-item active">Prayer Room</li>
 @endcomponent

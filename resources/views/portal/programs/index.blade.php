@@ -7,6 +7,7 @@
 @endpush
 
 @section('content')
+@php $canDeletePrograms = app(\App\Services\MenuAccess::class)->can(auth()->user(), 'programs.delete'); @endphp
 
 @component('components.breadcrumb')
     @slot('breadcrumb_title')
@@ -207,6 +208,11 @@
                     title="Edit">
                     <i class="icofont icofont-edit"></i>
                 </button>
+                @if($canDeletePrograms)
+                <button class="btn btn-outline-danger btn-sm" data-delete-program="{{ $program->id }}" title="Delete">
+                    <i class="icofont icofont-trash"></i>
+                </button>
+                @endif
             </div>
         </div>
     </div>
@@ -232,6 +238,9 @@
 @include('portal.programs.partials.program-form-modal', ['modalId' => 'newProgramModal', 'formAction' => route('programs.store'), 'mode' => 'new'])
 @include('portal.programs.partials.program-form-modal', ['modalId' => 'editProgramModal', 'formAction' => '', 'mode' => 'edit'])
 
+@if($canDeletePrograms)
+    @include('portal.programs.partials.delete-modal')
+@endif
 @endsection
 
 @push('scripts')

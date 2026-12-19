@@ -56,6 +56,13 @@
             </a>
         </li>
         @endif
+        @if(app(\App\Services\MenuAccess::class)->can(auth()->user(), 'programs.delete'))
+        <li>
+            <button type="button" class="btn btn-outline-danger" data-delete-program="{{ $program->id }}">
+                <i class="icofont icofont-trash"></i> Delete
+            </button>
+        </li>
+        @endif
         <li>
             <a class="btn btn-primary" href="{{ route('programs.index') }}">
                 <i class="icofont icofont-listing-box"></i> All Programs
@@ -365,4 +372,7 @@
 @endforeach
 @endif
 
+@if(app(\App\Services\MenuAccess::class)->can(auth()->user(), 'programs.delete'))
+    @include('portal.programs.partials.delete-modal')
+@endif
 @endsection

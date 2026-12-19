@@ -56,6 +56,10 @@ Route::post('/forget-password', function(){
 
 Route::get('/how-to-use', [PortalUsersController::class, 'howToUse'])->name('how-to-use');
 
+// Public pages for the Play Store listing
+Route::get('/privacy-policy', [\App\Http\Controllers\PublicPagesController::class, 'privacy'])->name('public.privacy');
+Route::get('/delete-account', [\App\Http\Controllers\PublicPagesController::class, 'deleteAccount'])->name('public.delete-account');
+
 // Self check-in from a printed program QR poster (public, rate-limited)
 // (/checkin/{token} for a program, /checkin/{token}/{church} for a church service)
 Route::get('/checkin/{token}', [SelfCheckInController::class, 'show'])->name('self-checkin.show');

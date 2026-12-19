@@ -54,7 +54,7 @@
     @else
     <div class="table-responsive">
     <table class="table prog-table align-middle">
-        <thead><tr><th>Student</th>@for($no = 1; $no <= \App\Models\MemberFoundationClass::TOTAL; $no++)<th class="text-center">Class {{ $no }}</th>@endfor<th></th></tr></thead>
+        <thead><tr><th>Student</th>@php $lessonTitles = \App\Services\BibleClasses::lessonTitles(); @endphp@for($no = 1; $no <= \App\Models\MemberFoundationClass::TOTAL; $no++)<th class="text-center" title="{{ $lessonTitles[$no] ?? '' }}">Class {{ $no }}<div class="small fw-normal text-muted" style="max-width:120px;white-space:normal;">{{ $lessonTitles[$no] ?? '' }}</div></th>@endfor<th></th></tr></thead>
         <tbody>
         @foreach($students as $s)
             @php $done = $s->foundationClasses->keyBy('class_no'); $formId = 'fc' . $s->id; @endphp

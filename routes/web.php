@@ -302,6 +302,7 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'me
     Route::post('new-invitees/{invitee}/make-member', [InviteeController::class, 'makeMember'])->name('invitees.make-member');
     Route::get('bible-classes', [\App\Http\Controllers\API\Church\BibleClassController::class, 'index'])->name('bible-classes.index');
     Route::post('bible-classes', [\App\Http\Controllers\API\Church\BibleClassController::class, 'store'])->name('bible-classes.store');
+    Route::post('bible-classes/settings', [\App\Http\Controllers\API\Church\BibleClassController::class, 'settings'])->name('bible-classes.settings');
     Route::get('bible-classes/mine', [\App\Http\Controllers\API\Church\BibleClassController::class, 'mine'])->name('bible-classes.mine');
     Route::put('bible-classes/{class}', [\App\Http\Controllers\API\Church\BibleClassController::class, 'update'])->name('bible-classes.update');
     Route::post('bible-classes/{class}/status', [\App\Http\Controllers\API\Church\BibleClassController::class, 'status'])->name('bible-classes.status');

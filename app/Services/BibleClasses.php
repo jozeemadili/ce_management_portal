@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\BibleClass;
 use App\Models\Member;
 use App\Models\MemberFoundationClass;
@@ -17,8 +18,49 @@ use Illuminate\Support\Facades\DB;
  */
 class BibleClasses
 {
+    public const SETTINGS_KEY = 'bible_classes';
+
+    /** Set by the super admin in Bible Classes > Settings, so every church uses the same names. */
+    public const DEFAULTS = [
+        'class_names' => ['Foundation School'],
+        'lessons' => [
+            1 => 'The New Creature',
+            2 => 'The Holy Spirit',
+            3 => 'Christian Doctrines',
+            4 => 'Evangelism',
+            5 => 'Introduction to Cell Ministry',
+            6 => 'Christian Character and Prosperity',
+            7 => 'The Local Church and Loveworld Inc.',
+        ],
+    ];
+
     public function __construct(private InviteeManager $invitees)
     {
+    }
+
+    public static function settings(): array
+    {
+        $s = AppSetting::get(self::SETTINGS_KEY, self::DEFAULTS);
+        $s['class_names'] = array_values(array_filter(array_map('trim', (array) ($s['class_names'] ?? [])))) ?: self::DEFAULTS['class_names'];
+        $lessons = [];
+        for ($no = 1; $no <= MemberFoundationClass::TOTAL; $no++) {
+            $lessons[$no] = trim((string) ($s['lessons'][$no] ?? $s['lessons'][(string) $no] ?? '')) ?: (self::DEFAULTS['lessons'][$no] ?? 'Class ' . $no);
+        }
+        $s['lessons'] = $lessons;
+
+        return $s;
+    }
+
+    /** Names a new class can be given. */
+    public static function classNames(): array
+    {
+        return self::settings()['class_names'];
+    }
+
+    /** [class_no => title] for the 7 Foundation School lessons. */
+    public static function lessonTitles(): array
+    {
+        return self::settings()['lessons'];
     }
 
     /** Classes the user teaches (or assists). */
@@ -93,6 +135,7 @@ class BibleClasses
     public static function studentPayload(Member $m): array
     {
         $done = $m->foundationClasses->keyBy('class_no');
+        $titles = self::lessonTitles();
 
         return [
             'id' => $m->id,
@@ -105,6 +148,7 @@ class BibleClasses
             'finished' => $m->foundation_clases === 'yes' || $done->count() >= MemberFoundationClass::TOTAL,
             'classes' => collect(range(1, MemberFoundationClass::TOTAL))->map(fn ($no) => [
                 'no' => $no,
+                'title' => $titles[$no] ?? null,
                 'done' => $done->has($no),
                 'date' => optional(optional($done->get($no))->completed_on)->toDateString(),
             ])->values(),

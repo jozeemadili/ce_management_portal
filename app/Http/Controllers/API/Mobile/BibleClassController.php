@@ -23,6 +23,7 @@ class BibleClassController extends Controller
 
         return response()->json([
             'total_classes' => MemberFoundationClass::TOTAL,
+            'lessons' => collect(BibleClasses::lessonTitles())->map(fn ($t, $no) => ['no' => $no, 'title' => $t])->values(),
             'classes' => $classes->map(fn (BibleClass $c) => [
                 'id' => $c->id,
                 'name' => $c->name,

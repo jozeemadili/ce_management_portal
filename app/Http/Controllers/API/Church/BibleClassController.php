@@ -11,6 +11,7 @@ use App\Services\BibleClasses;
 use App\Services\GroupMembers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
  * Administration > Bible Classes (classes per church, teachers, students)
@@ -34,12 +35,41 @@ class BibleClassController extends Controller
             ->orderBy('name')->get();
         $siblingsByChurch = $classes->groupBy('church_id');
 
-        return view('portal.bible-classes.index', compact('classes', 'churches', 'siblingsByChurch'));
+        $settings = BibleClasses::settings();
+
+        return view('portal.bible-classes.index', compact('classes', 'churches', 'siblingsByChurch', 'settings'));
+    }
+
+    /** Super admin: the class names churches choose from and the 7 lesson titles. */
+    public function settings(Request $request)
+    {
+        abort_unless(Auth::user()->role === 'ADMIN', 403, 'Only the super admin can change Bible Class settings.');
+        $data = $request->validate([
+            'class_names' => 'required|string|max:5000',
+            'lessons' => 'required|array|size:' . \App\Models\MemberFoundationClass::TOTAL,
+            'lessons.*' => 'required|string|max:120',
+        ]);
+        $names = collect(preg_split('/\r\n|\r|\n/', $data['class_names']))->map(fn ($n) => trim($n))->filter()
+            ->map(fn ($n) => mb_substr($n, 0, 255))->unique(fn ($n) => mb_strtolower($n))->values()->all();
+        if (!$names) {
+            return back()->withErrors(['class_names' => 'Add at least one class name.']);
+        }
+        $lessons = [];
+        foreach (array_values($data['lessons']) as $i => $title) {
+            $lessons[$i + 1] = trim($title);
+        }
+        \App\Models\AppSetting::put(BibleClasses::SETTINGS_KEY, ['class_names' => $names, 'lessons' => $lessons], Auth::id());
+
+        return back()->with('success', 'Bible Class settings saved.');
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate(['church_id' => 'required|integer|exists:churches,id', 'name' => 'required|string|max:255', 'description' => 'nullable|string|max:255']);
+        $data = $request->validate([
+            'church_id' => 'required|integer|exists:churches,id',
+            'name' => ['required', 'string', Rule::in(BibleClasses::classNames())],
+            'description' => 'nullable|string|max:255',
+        ], ['name.in' => 'Choose a class name from the list. The super admin can add names in Settings.']);
         abort_unless($this->visibleChurches()->contains('id', (int) $data['church_id']), 403, 'Choose one of your churches.');
         $class = BibleClass::create($data + ['created_by' => Auth::id(), 'status' => 'active']);
         ProgramAuditLog::record('bible_class.created', $class, null, $data);
@@ -50,7 +80,11 @@ class BibleClassController extends Controller
     public function update(Request $request, BibleClass $class)
     {
         $this->assertMine($class);
-        $data = $request->validate(['name' => 'required|string|max:255', 'description' => 'nullable|string|max:255', 'status' => 'nullable|in:active,finished']);
+        $data = $request->validate([
+            'name' => ['required', 'string', Rule::in(array_merge(BibleClasses::classNames(), [$class->name]))],
+            'description' => 'nullable|string|max:255',
+            'status' => 'nullable|in:active,finished',
+        ], ['name.in' => 'Choose a class name from the list.']);
         $class->update(array_filter($data, fn ($v) => $v !== null) + ['description' => $data['description'] ?? null]);
 
         return back()->with('success', 'Class saved.')->with('open_bible_class', $class->id);

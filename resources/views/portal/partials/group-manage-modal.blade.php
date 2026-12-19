@@ -137,7 +137,9 @@
                         </tbody>
                     </table>
                 </div>
+                @if(count($cfg['single']) >= 2)
                 <small class="text-muted">A {{ $cfg['noun'] }} has one {{ strtolower($cfg['roles'][$cfg['single'][0]]) }} and one {{ strtolower($cfg['roles'][$cfg['single'][1]]) }}: giving that role to someone makes the previous one a member.</small>
+                @endif
                 @endif
             </div>
 

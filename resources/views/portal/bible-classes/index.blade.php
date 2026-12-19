@@ -48,7 +48,12 @@
             @foreach(['active' => 'Active classes', 'finished' => 'Finished classes', 'all' => 'All classes'] as $k => $l)<option value="{{ $k }}" @selected(request('status', 'active') === $k)>{{ $l }}</option>@endforeach
         </select>
     </form>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#bcNew"><i class="icofont icofont-plus"></i> New class</button>
+    <div class="d-flex gap-2">
+        @if(auth()->user()->role === 'ADMIN')
+        <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#bcSettings"><i class="icofont icofont-gear"></i> Settings</button>
+        @endif
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#bcNew"><i class="icofont icofont-plus"></i> New class</button>
+    </div>
 </div>
 
 <div class="card prog-card"><div class="card-body">
@@ -106,15 +111,42 @@
                     @foreach($churches as $c)<option value="{{ $c->id }}" @selected((int) request('church') === $c->id)>{{ strtoupper($c->name) }}</option>@endforeach
                 </select>
                 <label class="form-label">Class name</label>
-                <input name="name" class="form-control mb-2" required maxlength="255" placeholder="e.g. Foundation School - January 2027">
+                <select name="name" class="form-select mb-2" required>
+                    @foreach($settings['class_names'] as $n)<option value="{{ $n }}" @selected(old('name') === $n)>{{ $n }}</option>@endforeach
+                </select>
                 <label class="form-label">Description <span class="text-muted">(optional)</span></label>
-                <input name="description" class="form-control" maxlength="255" placeholder="e.g. Saturdays 4pm, church hall">
+                <input name="description" class="form-control" maxlength="255" placeholder="e.g. January 2027 intake, Saturdays 4pm" value="{{ old('description') }}">
+                <div class="form-text">Class names are set by the super admin in Settings, so all churches use the same names.</div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Create</button></div>
         </form>
     </div>
 </div>
 </div>
+@if(auth()->user()->role === 'ADMIN')
+<div class="modal fade" id="bcSettings" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" method="POST" action="{{ route('bible-classes.settings') }}">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Bible Class settings</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label">Class names <span class="text-muted">(one per line)</span></label>
+                <textarea name="class_names" class="form-control mb-1" rows="4" required>{{ old('class_names', implode("\n", $settings['class_names'])) }}</textarea>
+                <div class="form-text mb-3">Churches pick one of these when they press "New class". Classes that already exist keep their names.</div>
+                <label class="form-label">Foundation School lessons</label>
+                @foreach($settings['lessons'] as $no => $title)
+                    <div class="input-group mb-2">
+                        <span class="input-group-text" style="min-width:90px;">Class {{ $no }}</span>
+                        <input name="lessons[{{ $no }}]" class="form-control" required maxlength="120" value="{{ old('lessons.' . $no, $title) }}">
+                    </div>
+                @endforeach
+                <div class="form-text">Teachers see these titles when they tick each student's progress (portal and app).</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save settings</button></div>
+        </form>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')

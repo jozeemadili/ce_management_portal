@@ -24,7 +24,11 @@ class PrayerTime
         'builtin_track' => true, // the soft instrumental that ships with the portal
     ];
 
-    public const BUILTIN = ['id' => 'builtin', 'title' => 'Soft worship pad', 'file' => 'audio/prayer-instrumental.m4a'];
+    /** Music that ships with the portal; the first one is the default in the app. */
+    public const BUILTIN = [
+        ['id' => 'builtin-focus', 'title' => 'Prayer focus', 'file' => 'audio/prayer-focus.m4a'],
+        ['id' => 'builtin', 'title' => 'Soft worship pad', 'file' => 'audio/prayer-instrumental.m4a'],
+    ];
 
     /** A session that is this many seconds short still counts as completed. */
     private const GRACE = 20;
@@ -48,11 +52,15 @@ class PrayerTime
                 $list[] = ['id' => (string) $t['id'], 'title' => $t['title'], 'url' => asset('storage/' . $t['path'])];
             }
         }
-        if (($s['builtin_track'] ?? true) && is_file(public_path(self::BUILTIN['file']))) {
-            $list[] = ['id' => self::BUILTIN['id'], 'title' => self::BUILTIN['title'], 'url' => asset(self::BUILTIN['file'])];
+        $builtin = [];
+        foreach (($s['builtin_track'] ?? true) ? self::BUILTIN : [] as $b) {
+            if (is_file(public_path($b['file']))) {
+                $builtin[] = ['id' => $b['id'], 'title' => $b['title'], 'url' => asset($b['file'])];
+            }
         }
 
-        return $list;
+        // The church's own song comes first, so the app plays it by default.
+        return array_merge($builtin, $list);
     }
 
     public function active(User $user): ?PrayerSession

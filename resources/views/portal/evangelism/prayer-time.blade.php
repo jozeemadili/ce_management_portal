@@ -107,7 +107,7 @@
                     <div class="form-check">
                         <input type="hidden" name="builtin_track" value="0">
                         <input class="form-check-input" type="checkbox" name="builtin_track" value="1" id="ptBuiltin" @checked($settings['builtin_track'] ?? true)>
-                        <label class="form-check-label" for="ptBuiltin">Use the built-in soft instrumental</label>
+                        <label class="form-check-label" for="ptBuiltin">Use the built-in music (Prayer focus, Soft worship pad)</label>
                     </div>
                 </div>
                 <div class="col-md-5">

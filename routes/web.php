@@ -77,7 +77,7 @@ Route::middleware('throttle:self-checkin')->group(function () {
 Route::get('/feedback/{token}', [NewSoulFeedbackController::class, 'show'])->name('feedback.show');
 Route::post('/feedback/{token}', [NewSoulFeedbackController::class, 'store'])->middleware('throttle:10,1')->name('feedback.store');
 
-// Member passwords (two-segment URLs so they are not caught by the "/{id}" route below)
+// Member passwords
 Route::get('/password/forgot', [MemberPasswordController::class, 'showForgot'])->name('password.forgot');
 Route::post('/password/forgot', [MemberPasswordController::class, 'checkForgot'])->middleware('throttle:password-reset')->name('password.forgot.check');
 Route::post('/password/forgot/resend', [MemberPasswordController::class, 'resendCode'])->middleware('throttle:password-reset')->name('password.forgot.resend');
@@ -87,7 +87,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/password/set', [MemberPasswordController::class, 'showFirstChange'])->name('password.first-change');
     Route::post('/password/set', [MemberPasswordController::class, 'saveFirstChange'])->name('password.first-change.save');
 });
-Route::get('/{id}',[InvoiceController::class, 'download'])->name('free-quotation-download');
 
 Route::group(['prefix' => 'v1/','middleware' => ['auth', 'password.changed', 'menu.access']], function()
 {
